@@ -26,6 +26,18 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS
 
 find_package(SQLite3 REQUIRED)
 
+if(APPLE)
+    foreach(target Qt6::Gui WrapOpenGL)
+        if(TARGET ${target})
+            get_target_property(ns_libs ${target} INTERFACE_LINK_LIBRARIES)
+            if(ns_libs)
+                list(REMOVE_ITEM ns_libs "-framework AGL")
+                set_target_properties(${target} PROPERTIES INTERFACE_LINK_LIBRARIES "${ns_libs}")
+            endif()
+        endif()
+    endforeach()
+endif()
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
