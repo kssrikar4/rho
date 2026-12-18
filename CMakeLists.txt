@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(rho
-    VERSION 0.1.0
+    VERSION 2026.1.0
     DESCRIPTION "rho (ρ) — Cross-platform computational chemistry desktop application"
     LANGUAGES CXX
 )
@@ -113,14 +113,47 @@ target_link_libraries(rho PRIVATE
 install(TARGETS rho RUNTIME DESTINATION bin)
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rho_worker DESTINATION share/rho)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/logo.png DESTINATION share/icons/hicolor/256x256/apps RENAME rho.png)
+if(UNIX AND NOT APPLE)
+    file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/rho.desktop
+        "[Desktop Entry]\nName=rho\nComment=Computational Chemistry Desktop Workspace\nExec=rho\nIcon=rho\nTerminal=false\nType=Application\nCategories=Science;Chemistry;\n")
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/rho.desktop DESTINATION share/applications)
+endif()
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime")
     install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/runtime DESTINATION lib/rho USE_SOURCE_PERMISSIONS)
+endif()
+
+if(WIN32)
+    get_target_property(_qmake_exe Qt6::qmake IMPORTED_LOCATION)
+    get_filename_component(_qt_bin_dir "${_qmake_exe}" DIRECTORY)
+    find_program(WINDEPLOYQT_EXE windeployqt6 HINTS "${_qt_bin_dir}")
+    if(WINDEPLOYQT_EXE)
+        install(CODE "
+            execute_process(
+                COMMAND \"${WINDEPLOYQT_EXE}\" --no-translations --no-compiler-runtime \"\${CMAKE_INSTALL_PREFIX}/bin/rho.exe\"
+                RESULT_VARIABLE _wdq_res
+            )
+            if(NOT _wdq_res EQUAL 0)
+                message(FATAL_ERROR \"windeployqt6 failed\")
+            endif()
+        ")
+    endif()
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/Library/bin/sqlite3.dll")
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/runtime/Library/bin/sqlite3.dll" DESTINATION bin)
+    endif()
 endif()
 
 set(CPACK_PACKAGE_NAME "rho")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Cross-platform computational chemistry desktop application")
 set(CPACK_PACKAGE_VENDOR "rho")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
+    set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
+endif()
+set(CPACK_PACKAGE_EXECUTABLES "rho" "rho")
+set(CPACK_CREATE_DESKTOP_LINKS "rho")
+set(CPACK_NSIS_DISPLAY_NAME "rho (2026.1.0)")
+set(CPACK_NSIS_COMPRESSOR "zlib")
+set(CPACK_NSIS_MENU_LINKS "bin/rho.exe" "rho")
 include(CPack)
 
 # Tests

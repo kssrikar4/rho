@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
 
     QApplication app(argc, argv);
     app.setApplicationName("rho");
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationVersion("2026.1.0");
     app.setOrganizationName("rho");
     app.setWindowIcon(QIcon(":/logo.png"));
 

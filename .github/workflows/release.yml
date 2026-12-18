@@ -21,10 +21,13 @@ jobs:
       - uses: mamba-org/setup-micromamba@v2
         with:
           micromamba-version: '2.0.5-0'
-      - name: Create self-contained runtime
+      - name: Create & prune self-contained runtime
         shell: bash -el {0}
         run: |
           micromamba create -p ./runtime -y -f environment.yml
+          rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man runtime/share/gtk-doc
+          find runtime -name "*.a" -delete
+          find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
       - name: Build & Test
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -33,7 +36,7 @@ jobs:
       - name: Package .deb, .rpm, .tar.gz
         run: |
           cd build
-          cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64 -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho"
+          cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64 -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_SHLIBDEPS=ON
           cpack -G RPM -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64
           cpack -G TGZ -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64
       - uses: actions/upload-artifact@v4
@@ -52,26 +55,30 @@ jobs:
       - uses: mamba-org/setup-micromamba@v2
         with:
           micromamba-version: '2.0.5-0'
-      - name: Create Windows scientific runtime
+      - name: Create & prune Windows scientific runtime
         shell: bash -el {0}
         run: |
           micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb rdkit openbabel ase numpy scipy h5py geometric
-      - name: Build & Package .exe
+          rm -rf runtime/conda-meta runtime/share/doc runtime/share/man
+          find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
+      - name: Build & Package .exe + .zip
         shell: pwsh
         run: |
           choco install nsis -y
           $rtLib = "${{ github.workspace }}\runtime\Library"
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$rtLib;$env:Qt6_DIR"
           cmake --build build
-          cmake --install build --prefix dist
-          windeployqt6.exe dist\bin\rho.exe
-          Copy-Item "$rtLib\bin\sqlite3.dll" dist\bin\ -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue runtime\include, runtime\Library\include
+          Get-ChildItem -Path runtime -Filter *.lib -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
           cd build
           cpack -G NSIS -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-win64
+          cpack -G ZIP -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-win64
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: build/rho-2026.1.0-win64.exe
+          path: |
+            build/rho-2026.1.0-win64.exe
+            build/rho-2026.1.0-win64.zip
 
   build-macos:
     runs-on: macos-latest
@@ -83,10 +90,13 @@ jobs:
       - uses: mamba-org/setup-micromamba@v2
         with:
           micromamba-version: '2.0.5-0'
-      - name: Create macOS scientific runtime
+      - name: Create & prune macOS scientific runtime
         shell: bash -el {0}
         run: |
           micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf rdkit openbabel ase numpy scipy h5py geometric
+          rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man
+          find runtime -name "*.a" -delete
+          find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
       - name: Build & Package .dmg
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="${{ github.workspace }}/runtime;${{ env.Qt6_DIR }}"
@@ -94,10 +104,11 @@ jobs:
           mkdir -p rho.app/Contents/MacOS rho.app/Contents/Resources
           cp build/rho rho.app/Contents/MacOS/rho
           cp -r rho_worker rho.app/Contents/Resources/
-          cp -r runtime rho.app/Contents/Resources/
           cp logo.png rho.app/Contents/Resources/
-          macdeployqt6 rho.app -dmg
-          mv rho.dmg rho-2026.1.0-macos.dmg
+          # Deploy Qt frameworks BEFORE copying runtime/ so macdeployqt6 doesn't scan 50k conda files
+          macdeployqt6 rho.app
+          cp -r runtime rho.app/Contents/Resources/
+          hdiutil create -volname "rho" -srcfolder rho.app -ov -format UDZO rho-2026.1.0-macos.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: macos-installer
