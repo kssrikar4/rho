@@ -36,7 +36,7 @@ jobs:
       - name: Package .deb, .rpm, .tar.gz
         run: |
           cd build
-          cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64 -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_SHLIBDEPS=ON
+          cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64 -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_DEPENDS="libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6opengl6, libqt6openglwidgets6, libqt6sql6, libsqlite3-0"
           cpack -G RPM -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64
           cpack -G TGZ -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64
       - uses: actions/upload-artifact@v4
