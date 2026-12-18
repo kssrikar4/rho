@@ -88,7 +88,7 @@ bool checkPythonModule(const QString& pythonExe, const QString& moduleName, QStr
     proc.setProcessEnvironment(RuntimeEnvironment::isolatedEnvironment(1));
     const QString code = QString("import %1 as m; print(getattr(m, '__version__', 'installed'))").arg(moduleName);
     proc.start(pythonExe, {"-c", code});
-    if (!proc.waitForFinished(8000)) {
+    if (!proc.waitForFinished(15000)) {
         proc.kill();
         return false;
     }

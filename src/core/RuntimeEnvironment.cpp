@@ -112,6 +112,7 @@ QProcessEnvironment RuntimeEnvironment::isolatedEnvironment(int threads, const Q
         }.join(QDir::listSeparator());
         const QString oldPath = env.value("PATH");
         env.insert("PATH", winPaths + QDir::listSeparator() + oldPath);
+        env.insert("CONDA_DLL_SEARCH_MODIFICATION_ENABLE", "1");
 #else
         const QString binDir = root + "/bin";
         const QString libDir = root + "/lib";
