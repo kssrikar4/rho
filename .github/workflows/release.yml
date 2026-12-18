@@ -74,12 +74,12 @@ jobs:
           path: build/rho-2026.1.0-win64.exe
 
   build-macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: jurplel/install-qt-action@v4
         with:
-          version: '6.8.2'
+          version: '6.9.0'
       - uses: mamba-org/setup-micromamba@v2
         with:
           micromamba-version: '2.0.5-0'
