@@ -99,10 +99,14 @@ target_link_libraries(rho_ui PUBLIC
 )
 
 # Main desktop executable
-add_executable(rho
+set(RHO_APP_SOURCES
     src/app/main.cpp
     src/resources.qrc
 )
+if(WIN32)
+    list(APPEND RHO_APP_SOURCES src/app/rho.rc)
+endif()
+add_executable(rho ${RHO_APP_SOURCES})
 
 target_link_libraries(rho PRIVATE
     rho_ui
@@ -154,6 +158,10 @@ set(CPACK_CREATE_DESKTOP_LINKS "rho")
 set(CPACK_NSIS_DISPLAY_NAME "rho (2026.1.0)")
 set(CPACK_NSIS_COMPRESSOR "zlib")
 set(CPACK_NSIS_MENU_LINKS "bin/rho.exe" "rho")
+if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/rho.ico")
+    set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/rho.ico")
+    set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/rho.ico")
+endif()
 include(CPack)
 
 # Tests

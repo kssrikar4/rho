@@ -103,10 +103,21 @@ QProcessEnvironment RuntimeEnvironment::isolatedEnvironment(int threads, const Q
         env.insert("PYTHONHOME", root);
         env.insert("PYTHONNOUSERSITE", "1");
 
+#ifdef Q_OS_WIN
+        const QString winPaths = QStringList{
+            root + "/Library/bin",
+            root + "/Scripts",
+            root + "/DLLs",
+            root
+        }.join(QDir::listSeparator());
+        const QString oldPath = env.value("PATH");
+        env.insert("PATH", winPaths + QDir::listSeparator() + oldPath);
+#else
         const QString binDir = root + "/bin";
         const QString libDir = root + "/lib";
         const QString oldPath = env.value("PATH");
         env.insert("PATH", binDir + QDir::listSeparator() + oldPath);
+#endif
 
 #if defined(Q_OS_LINUX)
         const QString oldLd = env.value("LD_LIBRARY_PATH");
@@ -118,7 +129,9 @@ QProcessEnvironment RuntimeEnvironment::isolatedEnvironment(int threads, const Q
                    oldDyld.isEmpty() ? libDir : (libDir + ":" + oldDyld));
 #endif
 
-        const QString xtbShare = root + "/share/xtb";
+        const QString xtbShare = QDir(root + "/Library/share/xtb").exists()
+                                     ? (root + "/Library/share/xtb")
+                                     : (root + "/share/xtb");
         if (QDir(xtbShare).exists()) {
             env.insert("XTBPATH", xtbShare);
         }
