@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="Computational chemistry desktop application for molecular modeling and quantum chemistry" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>rho (ρ) User Guide</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Home";
+        var mkdocs_page_input_path = "index.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="." class="icon icon-home"> rho (ρ) User Guide
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Home</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#what-you-can-do-in-rho">What You Can Do in rho</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#quick-4-step-workflow">Quick 4-Step Workflow</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="installation/">Getting Started & Installation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="molecular-builder/">Building & Editing Molecules</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="engines/">Running Calculations</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="analysis-visualization/">Analyzing Results & Plots</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="projects-reproducibility/">Projects, Batch Jobs & Archives</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href=".">rho (ρ) User Guide</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Home</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="welcome-to-rho">Welcome to rho (ρ)<a class="headerlink" href="#welcome-to-rho" title="Permanent link">&para;</a></h1>
+<p><strong>rho (ρ)</strong> is a desktop computational chemistry workspace for building 3D molecules, running quantum chemistry calculations, and inspecting electronic, vibrational, and optical properties in one place.</p>
+<h2 id="what-you-can-do-in-rho">What You Can Do in rho<a class="headerlink" href="#what-you-can-do-in-rho" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Build &amp; Prepare Molecules</strong>: Sketch atoms and bonds directly in 3D, load templates (<code>Water</code>, <code>Methane</code>, <code>Benzene</code>), import structures (<code>XYZ</code>, <code>MOL</code>, <code>SDF</code>, <code>PDB</code>, <code>CIF</code>, <code>MOL2</code>), or generate 3D geometries from <code>SMILES</code> and <code>InChI</code>.</li>
+<li><strong>Run Quantum Chemistry Calculations</strong>: Perform single-point energy, geometry optimization (with optional frozen-atom constraints), harmonic frequency, thermochemistry, and excited-state (TD-DFT / TDA) calculations using built-in <strong>xtb</strong>, <strong>Psi4</strong>, and <strong>PySCF</strong> engines.</li>
+<li><strong>Visualize Orbitals, Spectra &amp; Vibrations</strong>: Inspect 3D HOMO, LUMO, and electron-density surfaces, animate vibrational normal modes, and view interactive MO energy diagrams, IR spectra, UV-Vis spectra, and optimization convergence plots.</li>
+<li><strong>Save &amp; Share Reproducible Projects</strong>: Organize molecules and calculation records in a project database, compare energies across runs, export publication-ready PNG/CSV plots, and package projects into verified <code>.rho.zip</code> archives.</li>
+</ul>
+<h2 id="quick-4-step-workflow">Quick 4-Step Workflow<a class="headerlink" href="#quick-4-step-workflow" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Create or Load a Molecule</strong>: Use <strong>File → Load Sample</strong>, <strong>Build from SMILES / InChI</strong> (<code>Ctrl+Shift+S</code>), or click elements in the <strong>Molecular Sketcher</strong> panel.</li>
+<li><strong>Configure a Calculation</strong>: Press <code>Ctrl+Return</code> (<strong>Calculate → New Calculation...</strong>), select an engine (<strong>xtb</strong>, <strong>Psi4</strong>, or <strong>PySCF</strong>), choose the calculation type and method, and click <strong>Run Calculation</strong>.</li>
+<li><strong>Explore Results</strong>: Switch to the <strong>Calculation Results</strong> panel to inspect energies, molecular orbitals, 3D orbital surfaces, vibrational animations, and spectra.</li>
+<li><strong>Save Your Work</strong>: Open or create a project (<strong>File → New Project...</strong> / <strong>Save Molecule to Project</strong>) to keep every molecule and calculation record organized.</li>
+</ol>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="installation/" class="btn btn-neutral float-right" title="Getting Started & Installation">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+    
+      <span><a href="installation/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
+
+<!--
+MkDocs version : 1.6.1
+Build Date UTC : 2026-12-18 11:07:11.412097+00:00
+-->

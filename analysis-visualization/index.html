@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Analyzing Results & Plots - rho (ρ) User Guide</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Analyzing Results \u0026 Plots";
+        var mkdocs_page_input_path = "analysis-visualization.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> rho (ρ) User Guide
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../installation/">Getting Started & Installation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../molecular-builder/">Building & Editing Molecules</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../engines/">Running Calculations</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Analyzing Results & Plots</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#summary-thermochemistry">Summary &amp; Thermochemistry</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#molecular-orbitals-3d-surfaces">Molecular Orbitals &amp; 3D Surfaces</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#vibrations-ir-spectrum-mode-animation">Vibrations, IR Spectrum &amp; Mode Animation</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#optimization-history-uv-vis-spectra">Optimization History &amp; UV-Vis Spectra</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#downloading-plots-reports">Downloading Plots &amp; Reports</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../projects-reproducibility/">Projects, Batch Jobs & Archives</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">rho (ρ) User Guide</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Analyzing Results & Plots</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="analyzing-results-plots">Analyzing Results &amp; Plots<a class="headerlink" href="#analyzing-results-plots" title="Permanent link">&para;</a></h1>
+<p>When a calculation finishes, the <strong>Calculation Results</strong> dock opens automatically with organized tabs for every computed property.</p>
+<h2 id="summary-thermochemistry">Summary &amp; Thermochemistry<a class="headerlink" href="#summary-thermochemistry" title="Permanent link">&para;</a></h2>
+<p>Displays calculation status, engine version, elapsed time, total electronic energy in <strong>Hartree (Eₕ)</strong>, <strong>eV</strong>, and <strong>kcal/mol</strong>, point-group symmetry, HOMO–LUMO gap (eV), dipole moment (Debye), and thermochemical properties (<strong>ZPE</strong>, <strong>Enthalpy H</strong>, <strong>Entropy S</strong> in cal/(mol·K), and <strong>Gibbs Free Energy G</strong>).</p>
+<h2 id="molecular-orbitals-3d-surfaces">Molecular Orbitals &amp; 3D Surfaces<a class="headerlink" href="#molecular-orbitals-3d-surfaces" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>MO Table &amp; Energy Diagram</strong>: Lists orbital energies (Eₕ and eV) alongside an interactive <strong>Molecular Orbital Energy Level Diagram</strong> highlighting the <strong>HOMO</strong> (green) and <strong>LUMO</strong> (orange).</li>
+<li><strong>3D Orbital &amp; Electron Density Surfaces</strong>: For <strong>PySCF</strong> calculations, use the <strong>3D Surface</strong> dropdown at the top of the <strong>Orbitals</strong> tab to display <strong>HOMO</strong>, <strong>LUMO</strong>, or <strong>Electron Density</strong> directly in the 3D viewport. Adjust the <strong>Isovalue</strong> (default <code>0.020</code> a.u.) to expand or tighten the positive (blue) and negative (red) lobes.</li>
+</ul>
+<h2 id="vibrations-ir-spectrum-mode-animation">Vibrations, IR Spectrum &amp; Mode Animation<a class="headerlink" href="#vibrations-ir-spectrum-mode-animation" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Available after running <strong>Frequency &amp; Thermochemistry</strong> with <strong>xtb</strong> or <strong>Psi4</strong>.</li>
+<li>Lists harmonic frequencies (cm⁻¹) and IR intensities (km/mol), flagging any <strong>imaginary frequencies</strong> (<code>&lt; 0 cm⁻¹</code>) in red.</li>
+<li><strong>Scale</strong>: Enter a frequency scaling factor (for example, <code>0.961</code>) to update all frequencies and the broadened IR spectrum immediately.</li>
+<li><strong>Animate Mode</strong>: Select any vibrational mode and click <strong>Animate Mode</strong> (with adjustable <strong>Amp</strong> amplitude) to watch the atoms vibrate in 3D without altering your molecule's coordinates.</li>
+</ul>
+<h2 id="optimization-history-uv-vis-spectra">Optimization History &amp; UV-Vis Spectra<a class="headerlink" href="#optimization-history-uv-vis-spectra" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Opt History</strong>: Plots relative energy (ΔE in kcal/mol) across optimization steps for <strong>xtb</strong> and <strong>Psi4</strong> geometry optimizations.</li>
+<li><strong>Excited States</strong>: Lists <strong>PySCF</strong> TD-DFT/TDA excitation energies (eV), wavelengths (nm), and oscillator strengths (<code>f</code>), plotted as an auto-ranged UV-Vis absorption spectrum.</li>
+</ul>
+<h2 id="downloading-plots-reports">Downloading Plots &amp; Reports<a class="headerlink" href="#downloading-plots-reports" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Click <strong>Save Plot...</strong> (or right-click any plot) to save a high-resolution <strong>PNG</strong> image or export the underlying <strong>CSV</strong> data.</li>
+<li>Click <strong>Export Report...</strong> to save a formatted Markdown summary of the calculation.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../engines/" class="btn btn-neutral float-left" title="Running Calculations"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../projects-reproducibility/" class="btn btn-neutral float-right" title="Projects, Batch Jobs & Archives">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="../engines/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../projects-reproducibility/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

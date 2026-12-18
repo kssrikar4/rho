@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Building & Editing Molecules - rho (ρ) User Guide</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Building \u0026 Editing Molecules";
+        var mkdocs_page_input_path = "molecular-builder.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> rho (ρ) User Guide
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../installation/">Getting Started & Installation</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Building & Editing Molecules</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#using-the-molecular-sketcher">Using the Molecular Sketcher</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#selection-menu">Selection Menu</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#molecular-inspector-internal-coordinates">Molecular Inspector &amp; Internal Coordinates</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#clipboard-file-formats">Clipboard &amp; File Formats</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../engines/">Running Calculations</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../analysis-visualization/">Analyzing Results & Plots</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../projects-reproducibility/">Projects, Batch Jobs & Archives</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">rho (ρ) User Guide</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Building & Editing Molecules</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="building-editing-molecules">Building &amp; Editing Molecules<a class="headerlink" href="#building-editing-molecules" title="Permanent link">&para;</a></h1>
+<h2 id="using-the-molecular-sketcher">Using the Molecular Sketcher<a class="headerlink" href="#using-the-molecular-sketcher" title="Permanent link">&para;</a></h2>
+<p>The <strong>Molecular Sketcher</strong> dock on the left lets you construct molecules interactively:</p>
+<ul>
+<li><strong>Orbit (<code>F1</code>)</strong>: Left-drag to rotate the camera, Right-drag (or <code>Shift + Left-drag</code>) to pan, scroll wheel to zoom, and click an atom to select it.</li>
+<li><strong>Box Sel (<code>Alt + Left-drag</code>)</strong>: Drag a rectangle over any region of the 3D viewport to select multiple atoms at once. Hold <code>Ctrl</code> or <code>Shift</code> while dragging to add to your selection.</li>
+<li><strong>+ Atom (<code>F2</code>)</strong>: Click an element button (<code>C</code>, <code>H</code>, <code>N</code>, <code>O</code>, <code>F</code>, <code>P</code>, <code>S</code>, <code>Cl</code>, <code>Br</code>, or <strong>Table...</strong> for all 118 elements), then click in empty space to place an atom or click an existing atom to attach a bonded neighbor.</li>
+<li><strong>Bond (<code>F3</code>)</strong>: Choose a bond order (<strong>1</strong>, <strong>2</strong>, <strong>3</strong>, or <strong>Ar</strong> for aromatic) and click two atoms to connect them or cycle the bond order.</li>
+<li><strong>Erase (<code>F4</code>)</strong>: Click any atom to remove it and its attached bonds.</li>
+<li><strong>Measure (<code>F5</code>)</strong>: Click 2 atoms for bond distance (Å), 3 atoms for bond angle (°), or 4 atoms for dihedral angle (°).</li>
+<li><strong>Templates &amp; Cleanup</strong>: Load <strong>Water</strong>, <strong>Methane</strong>, or <strong>Benzene</strong>, click <strong>SMILES / InChI...</strong> (<code>Ctrl+Shift+S</code>) to generate a 3D structure from a chemical identifier, or click <strong>Clean 3D (MMFF94)</strong> to relax strained geometries.</li>
+</ul>
+<h2 id="selection-menu">Selection Menu<a class="headerlink" href="#selection-menu" title="Permanent link">&para;</a></h2>
+<p>The <strong>Select</strong> menu provides quick ways to target groups of atoms:</p>
+<ul>
+<li><strong>Select All (<code>Ctrl+A</code>)</strong>, <strong>Clear Selection (<code>Esc</code>)</strong>, and <strong>Invert Selection (<code>Ctrl+Shift+I</code>)</strong>.</li>
+<li><strong>Connected Fragment (<code>Ctrl+F</code>)</strong>: Expands your selection to the entire bonded molecule or fragment.</li>
+<li><strong>By Element...</strong>: Selects every atom of a chosen element.</li>
+</ul>
+<h2 id="molecular-inspector-internal-coordinates">Molecular Inspector &amp; Internal Coordinates<a class="headerlink" href="#molecular-inspector-internal-coordinates" title="Permanent link">&para;</a></h2>
+<p>Use the <strong>Molecular Inspector</strong> on the right to:</p>
+<ul>
+<li>Edit the molecule <strong>Name</strong>, total <strong>Charge</strong>, and <strong>Spin Multiplicity</strong> (rho automatically checks whether your spin state is consistent with the total electron count).</li>
+<li>Edit individual atom <strong>X, Y, Z</strong> coordinates (in Å), <strong>Isotope</strong> mass numbers (<code>0</code> = standard atomic weight), <strong>Fragment</strong> numbers, and <strong>Frozen (<code>Frz</code>)</strong> constraints.</li>
+<li><strong>Edit Bond Lengths, Angles &amp; Dihedrals (<code>Ctrl+G</code>)</strong>: Select 2, 3, or 4 atoms in the 3D viewport, then choose <strong>Edit → Edit Internal Coordinate...</strong> to set an exact distance, angle, or dihedral. Connected groups move together automatically without breaking bonds.</li>
+</ul>
+<h2 id="clipboard-file-formats">Clipboard &amp; File Formats<a class="headerlink" href="#clipboard-file-formats" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Copy / Paste (<code>Ctrl+C</code> / <code>Ctrl+V</code>)</strong>: Copy selected atoms (or the whole molecule) and paste them with all bond orders, charges, and isotopes intact.</li>
+<li><strong>Import / Export (<code>Ctrl+I</code> / <code>Ctrl+E</code>)</strong>: Open and save <code>.xyz</code>, <code>.mol</code>, <code>.sdf</code>, <code>.pdb</code>, <code>.cif</code>, and <code>.mol2</code> files.</li>
+<li><strong>Chemical Identifiers</strong>: Use <strong>File → Show SMILES &amp; InChI...</strong> to view the SMILES and InChI strings for the current molecule.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../installation/" class="btn btn-neutral float-left" title="Getting Started & Installation"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../engines/" class="btn btn-neutral float-right" title="Running Calculations">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="../installation/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../engines/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

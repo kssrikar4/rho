@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Running Calculations - rho (ρ) User Guide</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Running Calculations";
+        var mkdocs_page_input_path = "engines.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> rho (ρ) User Guide
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../installation/">Getting Started & Installation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../molecular-builder/">Building & Editing Molecules</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Running Calculations</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#available-engines">Available Engines</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#methods-solvation">Methods &amp; Solvation</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#frozen-atom-constraints">Frozen-Atom Constraints</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#expert-configuration-mode">Expert Configuration Mode</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../analysis-visualization/">Analyzing Results & Plots</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../projects-reproducibility/">Projects, Batch Jobs & Archives</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">rho (ρ) User Guide</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Running Calculations</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="running-calculations">Running Calculations<a class="headerlink" href="#running-calculations" title="Permanent link">&para;</a></h1>
+<p>Press <strong><code>Ctrl+Return</code></strong> (or open <strong>Calculate → New Calculation...</strong>) to configure and launch a quantum chemistry job.</p>
+<p>The setup window automatically adapts to your chosen engine—only options supported by that engine and calculation type are shown.</p>
+<h2 id="available-engines">Available Engines<a class="headerlink" href="#available-engines" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>Best For</th>
+<th>Supported Calculations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>xtb</strong></td>
+<td>Fast geometry optimizations, conformational screening, and frequencies for large organic/inorganic systems</td>
+<td>Single-Point Energy, Geometry Optimization, Frequency &amp; Thermochemistry, Analytical Gradient</td>
+</tr>
+<tr>
+<td><strong>Psi4</strong></td>
+<td>Accurate ab initio &amp; DFT energies, geometries, vibrational spectra, and coupled-cluster benchmarks</td>
+<td>Single-Point Energy, Geometry Optimization, Frequency &amp; Thermochemistry, Analytical Gradient</td>
+</tr>
+<tr>
+<td><strong>PySCF</strong></td>
+<td>DFT/HF calculations, 3D orbital/density cubes, and UV-Vis excited-state spectra</td>
+<td>Single-Point Energy, Geometry Optimization, Analytical Gradient, Excited States (TD-DFT / TDA)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="methods-solvation">Methods &amp; Solvation<a class="headerlink" href="#methods-solvation" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>xtb</strong>: <code>GFN2-xTB</code>, <code>GFN1-xTB</code>, <code>GFN0-xTB</code>, with optional <strong>ALPB</strong> implicit solvation.</li>
+<li><strong>Psi4 &amp; PySCF</strong>: <code>HF</code>, <code>PBE</code>, <code>B3LYP</code>, <code>PBE0</code>, <code>M06-2X</code>, <code>ωB97X-D</code>, <code>MP2</code>, <code>CCSD</code>, and <code>CCSD(T)</code> (Psi4), across basis sets from <code>STO-3G</code> and <code>def2-SVP</code> up to <code>def2-QZVP</code>, <code>cc-pVTZ</code>, <code>aug-cc-pVDZ</code>, <code>ma-def2-SVP</code>, and <code>LANL2DZ</code>. Psi4 also supports <strong>D3(BJ)</strong> dispersion and <strong>CPCM</strong> solvation.</li>
+</ul>
+<h2 id="frozen-atom-constraints">Frozen-Atom Constraints<a class="headerlink" href="#frozen-atom-constraints" title="Permanent link">&para;</a></h2>
+<p>Check <strong>Frz</strong> next to any atom in the <strong>Molecular Inspector</strong> before running a <strong>Geometry Optimization</strong> with <strong>xtb</strong> or <strong>Psi4</strong> to hold those atoms fixed while the rest of the molecule relaxes.</p>
+<h2 id="expert-configuration-mode">Expert Configuration Mode<a class="headerlink" href="#expert-configuration-mode" title="Permanent link">&para;</a></h2>
+<p>Check <strong>Expert Configuration Mode</strong> in Calculation Setup to:</p>
+<ul>
+<li>Adjust <strong>SCF Convergence</strong>, <strong>Max SCF Iterations</strong>, <strong>DIIS</strong>, <strong>SCF Damping</strong>, <strong>Initial Guess</strong> (<code>Auto</code>, <code>SAD</code>, <code>Core</code>), <strong>DFT Integration Grid</strong> (<code>Coarse</code> to <code>Ultrafine</code>), <strong>Density Fitting / RI</strong>, <strong>CPU Threads</strong>, and <strong>Memory</strong>.</li>
+<li>Toggle <strong>TD-DFT (Full RPA)</strong> vs. <strong>TDA / CIS</strong> and singlet/triplet states for excited-state runs.</li>
+<li>Inspect or directly edit the generated engine input before clicking <strong>Run Calculation</strong>.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../molecular-builder/" class="btn btn-neutral float-left" title="Building & Editing Molecules"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../analysis-visualization/" class="btn btn-neutral float-right" title="Analyzing Results & Plots">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="../molecular-builder/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../analysis-visualization/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
