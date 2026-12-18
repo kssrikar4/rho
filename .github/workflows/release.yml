@@ -45,6 +45,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
       - uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.2'
@@ -54,13 +55,17 @@ jobs:
       - name: Create Windows scientific runtime
         shell: bash -el {0}
         run: |
-          micromamba create -p ./runtime -y -c conda-forge python=3.11 xtb rdkit openbabel ase numpy scipy h5py geometric
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb rdkit openbabel ase numpy scipy h5py geometric
       - name: Build & Package .exe
+        shell: pwsh
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          choco install nsis -y
+          $rtLib = "${{ github.workspace }}\runtime\Library"
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$rtLib;$env:Qt6_DIR"
           cmake --build build
           cmake --install build --prefix dist
-          windeployqt6.exe dist/bin/rho.exe
+          windeployqt6.exe dist\bin\rho.exe
+          Copy-Item "$rtLib\bin\sqlite3.dll" dist\bin\ -ErrorAction SilentlyContinue
           cd build
           cpack -G NSIS -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-win64
       - uses: actions/upload-artifact@v4
@@ -81,10 +86,10 @@ jobs:
       - name: Create macOS scientific runtime
         shell: bash -el {0}
         run: |
-          micromamba create -p ./runtime -y -c conda-forge python=3.11 xtb psi4 pyscf rdkit openbabel ase numpy scipy h5py geometric
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf rdkit openbabel ase numpy scipy h5py geometric
       - name: Build & Package .dmg
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="${{ github.workspace }}/runtime;${{ env.Qt6_DIR }}"
           cmake --build build
           cmake --install build --prefix rho.app/Contents/MacOS
           macdeployqt6 rho.app -dmg
