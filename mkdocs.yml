@@ -1,0 +1,17 @@
+site_name: rho (ρ) User Guide
+site_description: Computational chemistry desktop application for molecular modeling and quantum chemistry
+theme:
+  name: readthedocs
+nav:
+  - Home: index.md
+  - Getting Started & Installation: installation.md
+  - Building & Editing Molecules: molecular-builder.md
+  - Running Calculations: engines.md
+  - Analyzing Results & Plots: analysis-visualization.md
+  - Projects, Batch Jobs & Archives: projects-reproducibility.md
+markdown_extensions:
+  - admonition
+  - tables
+  - fenced_code
+  - toc:
+      permalink: true
