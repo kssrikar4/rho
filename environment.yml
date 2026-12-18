@@ -1,0 +1,17 @@
+name: rho-runtime
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - xtb=6.8.*
+  - psi4=1.9.*
+  - pyscf=2.7.*
+  - geometric=1.1.*
+  - rdkit=2026.09.*
+  - openbabel=3.2.*
+  - ase=3.30.*
+  - numpy<2
+  - scipy=1.17.*
+  - h5py=3.16.*
+  - libint=2.9.*
+  - libxc-c<7

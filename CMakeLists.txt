@@ -1,0 +1,128 @@
+cmake_minimum_required(VERSION 3.24)
+
+project(rho
+    VERSION 0.1.0
+    DESCRIPTION "rho (ρ) — Cross-platform computational chemistry desktop application"
+    LANGUAGES CXX
+)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS
+    Core
+    Widgets
+    OpenGL
+    OpenGLWidgets
+    Sql
+    Test
+)
+
+find_package(SQLite3 REQUIRED)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+# Core library (non-GUI data model, periodic table, IO, project DB, engine registry)
+add_library(rho_core STATIC
+    src/core/ElementData.cpp
+    src/core/Units.cpp
+    src/core/Molecule.cpp
+    src/core/MolecularProperties.cpp
+    src/core/UndoCommands.cpp
+    src/core/RuntimeEnvironment.cpp
+    src/io/XyzCodec.cpp
+    src/io/ChemistryBridge.cpp
+    src/project/ProjectDatabase.cpp
+    src/engines/EngineRegistry.cpp
+    src/engines/XtbAdapter.cpp
+    src/engines/Psi4Adapter.cpp
+    src/engines/PyscfAdapter.cpp
+    src/engines/CalculationManager.cpp
+)
+
+target_include_directories(rho_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_link_libraries(rho_core PUBLIC
+    Qt6::Core
+    Qt6::Widgets
+    Qt6::Sql
+    SQLite::SQLite3
+)
+
+# Visualization & Desktop UI library
+add_library(rho_ui STATIC
+    src/viz/CubeIsosurface.cpp
+    src/viz/MoleculeGLWidget.cpp
+    src/ui/PeriodicTableDialog.cpp
+    src/ui/ProjectExplorerWidget.cpp
+    src/ui/SketcherPaletteWidget.cpp
+    src/ui/InspectorWidget.cpp
+    src/ui/ConsoleWidget.cpp
+    src/ui/SpectrumPlotWidget.cpp
+    src/ui/CalculationSetupDialog.cpp
+    src/ui/CalculationHistoryDialog.cpp
+    src/ui/ResultsWidget.cpp
+    src/ui/MainWindow.cpp
+)
+
+target_include_directories(rho_ui PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_link_libraries(rho_ui PUBLIC
+    rho_core
+    Qt6::Widgets
+    Qt6::OpenGL
+    Qt6::OpenGLWidgets
+)
+
+# Main desktop executable
+add_executable(rho
+    src/app/main.cpp
+    src/resources.qrc
+)
+
+target_link_libraries(rho PRIVATE
+    rho_ui
+    rho_core
+)
+
+# Install rules for packaging (DEB, RPM, NSIS, DMG, AppImage)
+install(TARGETS rho RUNTIME DESTINATION bin)
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rho_worker DESTINATION share/rho)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/logo.png DESTINATION share/icons/hicolor/256x256/apps RENAME rho.png)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime")
+    install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/runtime DESTINATION lib/rho USE_SOURCE_PERMISSIONS)
+endif()
+
+set(CPACK_PACKAGE_NAME "rho")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Cross-platform computational chemistry desktop application")
+set(CPACK_PACKAGE_VENDOR "rho")
+include(CPack)
+
+# Tests
+enable_testing()
+
+function(rho_add_test name source)
+    add_executable(${name} ${source})
+    target_link_libraries(${name} PRIVATE rho_ui rho_core Qt6::Test)
+    add_test(NAME ${name} COMMAND ${name})
+    set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endfunction()
+
+rho_add_test(test_molecule tests/test_molecule.cpp)
+rho_add_test(test_xyz tests/test_xyz.cpp)
+rho_add_test(test_project tests/test_project.cpp)
+rho_add_test(test_ui tests/test_ui.cpp)
+rho_add_test(test_engines tests/test_engines.cpp)
