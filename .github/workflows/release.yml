@@ -74,7 +74,7 @@ jobs:
           path: build/rho-2026.1.0-win64.exe
 
   build-macos:
-    runs-on: macos-latest
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
       - uses: jurplel/install-qt-action@v4
@@ -91,7 +91,11 @@ jobs:
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="${{ github.workspace }}/runtime;${{ env.Qt6_DIR }}"
           cmake --build build
-          cmake --install build --prefix rho.app/Contents/MacOS
+          mkdir -p rho.app/Contents/MacOS rho.app/Contents/Resources
+          cp build/rho rho.app/Contents/MacOS/rho
+          cp -r rho_worker rho.app/Contents/Resources/
+          cp -r runtime rho.app/Contents/Resources/
+          cp logo.png rho.app/Contents/Resources/
           macdeployqt6 rho.app -dmg
           mv rho.dmg rho-2026.1.0-macos.dmg
       - uses: actions/upload-artifact@v4
