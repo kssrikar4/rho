@@ -20,13 +20,16 @@ jobs:
           sudo apt-get install -y cmake ninja-build g++ qt6-base-dev libqt6opengl6-dev libsqlite3-dev libgl-dev rpm
       - uses: mamba-org/setup-micromamba@v2
         with:
-          environment-file: environment.yml
-          create-args: --prefix ./runtime
+          micromamba-version: '2.0.5-0'
+      - name: Create self-contained runtime
+        shell: bash -el {0}
+        run: |
+          micromamba create -p ./runtime -y -f environment.yml
       - name: Build & Test
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
-          ctest --test-dir build --output-on-failure
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
       - name: Package .deb, .rpm, .tar.gz
         run: |
           cd build
@@ -47,8 +50,11 @@ jobs:
           version: '6.8.2'
       - uses: mamba-org/setup-micromamba@v2
         with:
-          environment-file: environment.yml
-          create-args: --prefix ./runtime
+          micromamba-version: '2.0.5-0'
+      - name: Create Windows scientific runtime
+        shell: bash -el {0}
+        run: |
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 xtb rdkit openbabel ase numpy scipy h5py geometric
       - name: Build & Package .exe
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -71,8 +77,11 @@ jobs:
           version: '6.8.2'
       - uses: mamba-org/setup-micromamba@v2
         with:
-          environment-file: environment.yml
-          create-args: --prefix ./runtime
+          micromamba-version: '2.0.5-0'
+      - name: Create macOS scientific runtime
+        shell: bash -el {0}
+        run: |
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 xtb psi4 pyscf rdkit openbabel ase numpy scipy h5py geometric
       - name: Build & Package .dmg
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -87,13 +96,14 @@ jobs:
 
   publish:
     needs: [build-linux, build-windows, build-macos]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: always() && startsWith(github.ref, 'refs/tags/v') && (needs.build-linux.result == 'success' || needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+          merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/**/*
+          files: artifacts/*
           generate_release_notes: true
