@@ -5,12 +5,22 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which OS build to run'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - windows
 
 permissions:
   contents: write
 
 jobs:
   build-linux:
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +69,8 @@ jobs:
         shell: bash -el {0}
         run: |
           micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf rdkit openbabel ase numpy scipy h5py geometric
-          PATH="$PWD/runtime/Library/bin:$PWD/runtime:$PATH" CONDA_DLL_SEARCH_MODIFICATION_ENABLE=1 ./runtime/python.exe -c "import psi4, pyscf, rdkit, openbabel; print('Windows engines OK')"
+          ./runtime/python.exe -c "open('runtime/Lib/site-packages/sitecustomize.py','w').write('import os, sys\nif os.name == \"nt\":\n    root = os.path.dirname(sys.executable)\n    for rel in (\"Library/bin\", \"Library/mingw-w64/bin\", \"DLLs\", \"Lib/site-packages/pyscf/lib\", \"\"):\n        d = os.path.join(root, rel) if rel else root\n        if os.path.isdir(d):\n            os.add_dll_directory(d)\n')"
+          ./runtime/python.exe -c "import psi4, pyscf, rdkit, openbabel; print('Windows engines OK')"
           rm -rf runtime/conda-meta runtime/share/doc runtime/share/man
           find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
       - name: Build & Package .exe + .zip
@@ -82,6 +93,7 @@ jobs:
             build/rho-2026.1.0-win64.zip
 
   build-macos:
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
