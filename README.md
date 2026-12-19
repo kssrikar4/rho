@@ -12,6 +12,8 @@
 
 <img width="1584" height="396" alt="rho_linkedin_banner" src="https://github.com/user-attachments/assets/12c18b5a-f622-442d-a556-1a8156b9a422" />
 
+*Electron density animation adapted from [r/Physics](https://www.reddit.com/r/Physics/comments/1921q3w/pretty_illustrations_of_electron_density_maps_in/).*
+
 ## What You Can Do
 
 - **Build & Import Structures**: Sketch molecules in 3D, generate 3D conformations directly from **SMILES** or **InChI**, or open `.pdb`, `.sdf`, `.mol`, `.mol2`, `.cif`, and `.xyz` files.
@@ -41,7 +43,7 @@ Full step-by-step guides are available in the **[User Documentation](https://kss
 
 ## Acknowledgements
 
-rho builds on open-source scientific tools developed by the computational chemistry and biology communities: **[xtb](https://github.com/grimme-lab/xtb)** (Grimme Lab), **[Psi4](https://psicode.org/)**, **[PySCF](https://pyscf.org/)**, **[geomeTRIC](https://github.com/leeping/geomeTRIC)**, **[RDKit](https://www.rdkit.org/)**, **[Open Babel](https://openbabel.org/)**, **[ASE](https://wiki.fysik.dtu.dk/ase/)**, **[NumPy](https://numpy.org/)**, **[SciPy](https://scipy.org/)**, **[h5py](https://www.h5py.org/)**, **[Qt](https://www.qt.io/)**, and **[SQLite](https://www.sqlite.org/)**, with development assistance from **Google Gemini**.
+rho builds on open-source scientific tools developed by the computational chemistry and biology communities: **[xtb](https://github.com/grimme-lab/xtb)** (Grimme Lab), **[Psi4](https://psicode.org/)**, **[PySCF](https://pyscf.org/)**, **[geomeTRIC](https://github.com/leeping/geomeTRIC)**, **[RDKit](https://www.rdkit.org/)**, **[Open Babel](https://openbabel.org/)**, **[ASE](https://wiki.fysik.dtu.dk/ase/)**, **[NumPy](https://numpy.org/)**, **[SciPy](https://scipy.org/)**, **[h5py](https://www.h5py.org/)**, **[Qt](https://www.qt.io/)**, and **[SQLite](https://www.sqlite.org/)**, with development assistance from **Google Antigravity** and **Gemini**. Electron density illustrations used in the application logo and banner are adapted from [r/Physics](https://www.reddit.com/r/Physics/comments/1921q3w/pretty_illustrations_of_electron_density_maps_in/) ([source archive](https://drive.google.com/drive/folders/1onAbei754JcZvMHkD2f5plhi0ve6Fxgm)).
 
 ## License
 
