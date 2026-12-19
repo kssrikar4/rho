@@ -68,9 +68,12 @@ jobs:
       - name: Create & prune Windows scientific runtime
         shell: bash -el {0}
         run: |
-          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf mkl libgomp rdkit openbabel ase numpy scipy h5py geometric
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf libgomp rdkit openbabel ase numpy scipy h5py geometric
+          micromamba create -p /tmp/mkl26 -y -c conda-forge "mkl>=2026" --no-deps
+          cp /tmp/mkl26/Library/bin/*.3.dll runtime/Lib/site-packages/pyscf/lib/
+          rm -rf /tmp/mkl26
           ./runtime/python.exe -c "open('runtime/Lib/site-packages/sitecustomize.py','w').write('import os, sys\nif os.name == \"nt\":\n    root = os.path.dirname(sys.executable)\n    for rel in (\"Library/bin\", \"Library/mingw-w64/bin\", \"DLLs\", \"Lib/site-packages/pyscf/lib\", \"\"):\n        d = os.path.join(root, rel) if rel else root\n        if os.path.isdir(d):\n            os.add_dll_directory(d)\n')"
-          ./runtime/python.exe -c "import psi4, pyscf, rdkit, openbabel; print('Windows engines OK')"
+          ./runtime/python.exe -c "import psi4, pyscf, rdkit, openbabel; from pyscf import gto, scf; m=gto.M(atom='H 0 0 0; H 0 0 0.74', basis='sto-3g', verbose=0); print('Windows engines OK, PySCF H2:', scf.RHF(m).kernel())"
           rm -rf runtime/conda-meta runtime/share/doc runtime/share/man
           find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
       - name: Build & Package .exe + .zip
@@ -106,7 +109,7 @@ jobs:
       - name: Create & prune macOS scientific runtime
         shell: bash -el {0}
         run: |
-          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf mkl libgomp rdkit openbabel ase numpy scipy h5py geometric
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf rdkit openbabel ase numpy scipy h5py geometric
           rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man
           find runtime -name "*.a" -delete
           find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
