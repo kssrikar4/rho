@@ -68,7 +68,7 @@ jobs:
       - name: Create & prune Windows scientific runtime
         shell: bash -el {0}
         run: |
-          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf rdkit openbabel ase numpy scipy h5py geometric
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf mkl libgomp rdkit openbabel ase numpy scipy h5py geometric
           ./runtime/python.exe -c "open('runtime/Lib/site-packages/sitecustomize.py','w').write('import os, sys\nif os.name == \"nt\":\n    root = os.path.dirname(sys.executable)\n    for rel in (\"Library/bin\", \"Library/mingw-w64/bin\", \"DLLs\", \"Lib/site-packages/pyscf/lib\", \"\"):\n        d = os.path.join(root, rel) if rel else root\n        if os.path.isdir(d):\n            os.add_dll_directory(d)\n')"
           ./runtime/python.exe -c "import psi4, pyscf, rdkit, openbabel; print('Windows engines OK')"
           rm -rf runtime/conda-meta runtime/share/doc runtime/share/man
@@ -106,7 +106,7 @@ jobs:
       - name: Create & prune macOS scientific runtime
         shell: bash -el {0}
         run: |
-          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf rdkit openbabel ase numpy scipy h5py geometric
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf mkl libgomp rdkit openbabel ase numpy scipy h5py geometric
           rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man
           find runtime -name "*.a" -delete
           find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
