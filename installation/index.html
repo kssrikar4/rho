@@ -50,9 +50,39 @@
         <ul>
     <li class="toctree-l3"><a class="reference internal" href="#linux-debian-ubuntu">Linux (Debian / Ubuntu)</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#linux-fedora-rhel-opensuse">Linux (Fedora / RHEL / openSUSE)</a>
+    </li>
     <li class="toctree-l3"><a class="reference internal" href="#linux-portable-tarball">Linux (Portable Tarball)</a>
     </li>
-    <li class="toctree-l3"><a class="reference internal" href="#windows-macos">Windows &amp; macOS</a>
+    <li class="toctree-l3"><a class="reference internal" href="#windows">Windows</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#macos">macOS</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#building-from-source">Building from Source</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#prerequisites">Prerequisites</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#1-clone-the-repository">1. Clone the Repository</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#2-create-the-bundled-scientific-runtime">2. Create the Bundled Scientific Runtime</a>
+        <ul>
+    <li class="toctree-l4"><a class="reference internal" href="#linux-macos">Linux &amp; macOS</a>
+    </li>
+    <li class="toctree-l4"><a class="reference internal" href="#windows-powershell-git-bash">Windows (PowerShell / Git Bash)</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#3-configure-build-test">3. Configure, Build &amp; Test</a>
+        <ul>
+    <li class="toctree-l4"><a class="reference internal" href="#linux">Linux</a>
+    </li>
+    <li class="toctree-l4"><a class="reference internal" href="#windows-developer-powershell-for-vs-2022">Windows (Developer PowerShell for VS 2022)</a>
+    </li>
+    <li class="toctree-l4"><a class="reference internal" href="#macos_1">macOS</a>
+    </li>
+        </ul>
     </li>
         </ul>
     </li>
@@ -104,18 +134,69 @@
 <p><strong>rho</strong> ships as a self-contained desktop application. All required scientific engines (<strong>xtb</strong>, <strong>Psi4</strong>, <strong>PySCF</strong>) and chemistry tools are bundled inside the application package—you do not need to install or configure Python separately.</p>
 <h2 id="installing-rho">Installing rho<a class="headerlink" href="#installing-rho" title="Permanent link">&para;</a></h2>
 <h3 id="linux-debian-ubuntu">Linux (Debian / Ubuntu)<a class="headerlink" href="#linux-debian-ubuntu" title="Permanent link">&para;</a></h3>
-<pre><code class="language-bash">sudo dpkg -i rho-2026.1.0-linux-x86_64.deb
+<pre><code class="language-bash">sudo apt install ./rho-2026.1.0-linux-x86_64.deb
+rho
+</code></pre>
+<h3 id="linux-fedora-rhel-opensuse">Linux (Fedora / RHEL / openSUSE)<a class="headerlink" href="#linux-fedora-rhel-opensuse" title="Permanent link">&para;</a></h3>
+<pre><code class="language-bash">sudo rpm -i rho-2026.1.0-linux-x86_64.rpm
 rho
 </code></pre>
 <h3 id="linux-portable-tarball">Linux (Portable Tarball)<a class="headerlink" href="#linux-portable-tarball" title="Permanent link">&para;</a></h3>
 <pre><code class="language-bash">tar -xzf rho-2026.1.0-linux-x86_64.tar.gz
 ./rho-2026.1.0-linux-x86_64/bin/rho
 </code></pre>
-<h3 id="windows-macos">Windows &amp; macOS<a class="headerlink" href="#windows-macos" title="Permanent link">&para;</a></h3>
+<h3 id="windows">Windows<a class="headerlink" href="#windows" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Windows</strong>: Run the <code>rho-2026.1.0-win64.exe</code> installer from the Releases page and launch <strong>rho</strong> from the Start Menu.</li>
-<li><strong>macOS</strong>: Open <code>rho-2026.1.0-macos.dmg</code>, drag <strong>rho</strong> to <strong>Applications</strong>, and launch it.</li>
+<li><strong>Installer</strong>: Run <code>rho-2026.1.0-win64.exe</code> from the Releases page and launch <strong>rho</strong> from the Start Menu or Desktop shortcut.</li>
+<li><strong>Portable Archive</strong>: Extract <code>rho-2026.1.0-win64.zip</code> and run <code>bin\rho.exe</code>.</li>
 </ul>
+<h3 id="macos">macOS<a class="headerlink" href="#macos" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Open <code>rho-2026.1.0-macos.dmg</code>, drag <strong>rho.app</strong> to <strong>Applications</strong>, and launch it.</li>
+</ul>
+<h2 id="building-from-source">Building from Source<a class="headerlink" href="#building-from-source" title="Permanent link">&para;</a></h2>
+<h3 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>C++20 compiler</strong> (GCC 11+, Clang 14+, or MSVC 2022)</li>
+<li><strong>CMake</strong> (3.22+) and <strong>Ninja</strong></li>
+<li><strong>Qt 6</strong> (<code>Core</code>, <code>Gui</code>, <code>Widgets</code>, <code>OpenGL</code>, <code>OpenGLWidgets</code>, <code>Test</code>)</li>
+<li><strong>SQLite 3</strong> (<code>libsqlite3-dev</code> on Debian/Ubuntu, or via <code>conda-forge</code>)</li>
+<li><strong>Python 3.11 scientific runtime</strong> (recommended via <code>micromamba</code> or <code>conda</code> from <code>conda-forge</code>)</li>
+</ul>
+<h3 id="1-clone-the-repository">1. Clone the Repository<a class="headerlink" href="#1-clone-the-repository" title="Permanent link">&para;</a></h3>
+<pre><code class="language-bash">git clone https://github.com/kssrikar4/rho.git
+cd rho
+</code></pre>
+<h3 id="2-create-the-bundled-scientific-runtime">2. Create the Bundled Scientific Runtime<a class="headerlink" href="#2-create-the-bundled-scientific-runtime" title="Permanent link">&para;</a></h3>
+<h4 id="linux-macos">Linux &amp; macOS<a class="headerlink" href="#linux-macos" title="Permanent link">&para;</a></h4>
+<pre><code class="language-bash">micromamba create -p ./runtime -y -c conda-forge \
+  python=3.11 sqlite xtb psi4 pyscf rdkit openbabel ase numpy scipy h5py geometric
+</code></pre>
+<h4 id="windows-powershell-git-bash">Windows (PowerShell / Git Bash)<a class="headerlink" href="#windows-powershell-git-bash" title="Permanent link">&para;</a></h4>
+<pre><code class="language-bash">micromamba create -p ./runtime -y -c conda-forge \
+  python=3.11 sqlite xtb psi4 pyscf libgomp rdkit openbabel ase numpy scipy h5py geometric
+micromamba create -p ./mkl26 -y -c conda-forge &quot;mkl&gt;=2026&quot; --no-deps
+cp ./mkl26/Library/bin/*.3.dll ./runtime/Lib/site-packages/pyscf/lib/
+rm -rf ./mkl26
+</code></pre>
+<h3 id="3-configure-build-test">3. Configure, Build &amp; Test<a class="headerlink" href="#3-configure-build-test" title="Permanent link">&para;</a></h3>
+<h4 id="linux">Linux<a class="headerlink" href="#linux" title="Permanent link">&para;</a></h4>
+<pre><code class="language-bash">sudo apt install cmake ninja-build g++ qt6-base-dev libqt6opengl6-dev libsqlite3-dev libgl-dev
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+./build/rho
+</code></pre>
+<h4 id="windows-developer-powershell-for-vs-2022">Windows (Developer PowerShell for VS 2022)<a class="headerlink" href="#windows-developer-powershell-for-vs-2022" title="Permanent link">&para;</a></h4>
+<pre><code class="language-powershell">cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release &quot;-DCMAKE_PREFIX_PATH=$PWD\runtime\Library;$env:Qt6_DIR&quot;
+cmake --build build
+.\build\rho.exe
+</code></pre>
+<h4 id="macos_1">macOS<a class="headerlink" href="#macos_1" title="Permanent link">&para;</a></h4>
+<pre><code class="language-bash">cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=&quot;$PWD/runtime;$Qt6_DIR&quot;
+cmake --build build
+./build/rho
+</code></pre>
 <h2 id="workspace-overview">Workspace Overview<a class="headerlink" href="#workspace-overview" title="Permanent link">&para;</a></h2>
 <p>The main window is organized into four panels around the central <strong>3D Molecular Viewport</strong>:</p>
 <ul>
