@@ -9,6 +9,7 @@
 #include <QRunnable>
 #include <QTemporaryDir>
 #include <QThread>
+#include <cmath>
 
 namespace rho::engines {
 
@@ -36,6 +37,32 @@ CalculationResult CalculationManager::runSynchronously(const Molecule& mol,
                                                        const CalculationSpec& spec,
                                                        int timeoutMs) {
     CalculationResult res;
+    if (!mol.isSpinMultiplicityValid()) {
+        res.success = false;
+        res.statusText = "Invalid Spin";
+        res.errorMessage = QString("Invalid spin multiplicity (%1) for %2 electrons. Adjust molecular charge or multiplicity.")
+                               .arg(mol.multiplicity())
+                               .arg(mol.totalElectrons());
+        return res;
+    }
+
+    const auto& atoms = mol.atoms();
+    for (size_t i = 0; i < atoms.size(); ++i) {
+        for (size_t j = i + 1; j < atoms.size(); ++j) {
+            const Vec3 d = atoms[i].position - atoms[j].position;
+            const double dist = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+            if (dist < 0.45) {
+                res.success = false;
+                res.statusText = "Invalid Geometry";
+                res.errorMessage = QString("Overlapping atoms detected (atoms %1 and %2 are %3 Å apart). Run 'Clean 3D (MMFF94)' or separate them first.")
+                                       .arg(i + 1)
+                                       .arg(j + 1)
+                                       .arg(dist, 0, 'f', 3);
+                return res;
+            }
+        }
+    }
+
     auto adapter = createAdapter(spec.engine);
     if (!adapter) {
         res.success = false;

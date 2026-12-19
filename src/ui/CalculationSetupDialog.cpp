@@ -122,7 +122,7 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
 
     m_threadsSpin = new QSpinBox(m_expertBox);
     m_threadsSpin->setRange(1, 256);
-    m_threadsSpin->setValue(std::clamp(QThread::idealThreadCount(), 1, 8));
+    m_threadsSpin->setValue(std::max(1, QThread::idealThreadCount()));
 
     m_memorySpin = new QSpinBox(m_expertBox);
     m_memorySpin->setRange(256, 262144);

@@ -28,8 +28,7 @@ QString buildPyscfScript(const Molecule& mol, const CalculationSpec& spec) {
     }
 
     QString xc = spec.method;
-    if (xc == "wB97X-D") xc = "wb97x";
-    else if (xc == "M06-2X") xc = "m062x";
+    if (xc == "M06-2X") xc = "m062x";
     else xc = xc.toLower();
 
     const bool isHF = (spec.method == "HF" || spec.method == "MP2" || spec.method == "CCSD");
@@ -75,7 +74,12 @@ QString buildPyscfScript(const Molecule& mol, const CalculationSpec& spec) {
             "osc = td.oscillator_strength(gauge='length')\n"
             "for i, e_au in enumerate(td.e):\n"
             "    e_ev = float(e_au * 27.211386245988)\n"
-            "    wl = 1239.841984 / e_ev if e_ev > 1e-6 else 0.0\n"
+            "    if e_ev <= 0.05:\n"
+            "        result['td_instability'] = True\n"
+            "        continue\n"
+            "    if e_ev < 0.25:\n"
+            "        result['td_instability'] = True\n"
+            "    wl = 1239.841984 / e_ev\n"
             "    result['excited_states'].append({\n"
             "        'index': i + 1,\n"
             "        'multiplicity': '%3',\n"
@@ -126,16 +130,28 @@ from pyscf import gto, scf, dft
 
 pyscf.lib.num_threads(%1)
 
-mol = gto.M(
-    atom="""
+try:
+    mol = gto.M(
+        atom="""
 %2""",
-    basis='%3',
-    charge=%4,
-    spin=%5,
-    unit='Angstrom',
-    symmetry=True,
-    verbose=4
-)
+        basis='%3',
+        charge=%4,
+        spin=%5,
+        unit='Angstrom',
+        symmetry=True,
+        verbose=4
+    )
+except Exception:
+    mol = gto.M(
+        atom="""
+%2""",
+        basis='%3',
+        charge=%4,
+        spin=%5,
+        unit='Angstrom',
+        symmetry=False,
+        verbose=4
+    )
 
 mf = %6(mol)
 %7%13%8mf.init_guess = '%14'
@@ -343,7 +359,12 @@ CalculationResult PyscfAdapter::parseOutput(const QString& workDir, const QStrin
     res.densityCubeText = readCube("density.cube");
 
     res.success = true;
-    res.statusText = "Completed";
+    if (obj["td_instability"].toBool(false)) {
+        res.statusText = "Completed (Unstable State Warning)";
+        res.errorMessage = "Near-zero or negative TD-DFT excitation detected; verify geometry and spin state.";
+    } else {
+        res.statusText = "Completed";
+    }
     return res;
 }
 

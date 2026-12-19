@@ -143,6 +143,8 @@ QProcessEnvironment RuntimeEnvironment::isolatedEnvironment(int threads, const Q
         env.insert("OMP_NUM_THREADS", t);
         env.insert("MKL_NUM_THREADS", t);
         env.insert("OPENBLAS_NUM_THREADS", t);
+        env.insert("OMP_DYNAMIC", "FALSE");
+        env.insert("MKL_DYNAMIC", "FALSE");
     }
     if (!scratchDir.isEmpty()) {
         env.insert("PSI_SCRATCH", scratchDir);

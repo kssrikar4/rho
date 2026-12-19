@@ -696,12 +696,45 @@ void MoleculeGLWidget::mousePressEvent(QMouseEvent* event) {
                     const ElementInfo* elNew = ElementData::byAtomicNumber(m_activeElementZ);
                     const double bondLen = (elBase ? elBase->covalentRadius : 0.75) +
                                            (elNew ? elNew->covalentRadius : 0.75);
-                    // Place along a non-overlapping direction
-                    const QVector3D camRight = viewMatrix().row(0).toVector3D().normalized();
+                    std::vector<QVector3D> nbrDirs;
+                    for (const auto& b : m_molecule->bonds()) {
+                        AtomId otherId = 0;
+                        if (b.atomA == hit) otherId = b.atomB;
+                        else if (b.atomB == hit) otherId = b.atomA;
+                        if (otherId != 0) {
+                            if (const Atom* nbr = m_molecule->findAtom(otherId)) {
+                                QVector3D d = toQVec(nbr->position) - toQVec(base->position);
+                                if (d.lengthSquared() > 1e-6f) {
+                                    nbrDirs.push_back(d.normalized());
+                                }
+                            }
+                        }
+                    }
+                    QVector3D placeDir = viewMatrix().row(0).toVector3D().normalized();
+                    if (nbrDirs.size() == 1) {
+                        const QVector3D n0 = nbrDirs[0];
+                        QVector3D ref = viewMatrix().row(0).toVector3D().normalized();
+                        if (std::abs(QVector3D::dotProduct(n0, ref)) > 0.9f) {
+                            ref = viewMatrix().row(1).toVector3D().normalized();
+                        }
+                        QVector3D perp = (ref - n0 * QVector3D::dotProduct(n0, ref)).normalized();
+                        placeDir = (-0.5f * n0 + 0.8660254f * perp).normalized();
+                    } else if (nbrDirs.size() >= 2) {
+                        QVector3D sum(0.0f, 0.0f, 0.0f);
+                        for (const auto& nd : nbrDirs) sum += nd;
+                        if (sum.lengthSquared() > 1e-4f) {
+                            placeDir = (-sum).normalized();
+                        } else {
+                            QVector3D cross = QVector3D::crossProduct(nbrDirs[0], nbrDirs[1]);
+                            if (cross.lengthSquared() > 1e-4f) {
+                                placeDir = cross.normalized();
+                            }
+                        }
+                    }
                     const Vec3 newPos = {
-                        base->position.x + bondLen * camRight.x(),
-                        base->position.y + bondLen * camRight.y(),
-                        base->position.z + bondLen * camRight.z()
+                        base->position.x + bondLen * placeDir.x(),
+                        base->position.y + bondLen * placeDir.y(),
+                        base->position.z + bondLen * placeDir.z()
                     };
                     emit atomAddRequested(m_activeElementZ, newPos, hit);
                 }

@@ -190,7 +190,7 @@ EngineCapabilities EngineRegistry::capabilitiesFor(EngineId id) {
             {"B3LYP", "Hybrid"},
             {"PBE0", "Hybrid"},
             {"M06-2X", "Meta-GGA"},
-            {"wB97X-D", "Range-Separated Hybrid"},
+            {"wB97X", "Range-Separated Hybrid"},
             {"MP2", "MP2"},
             {"CCSD", "Coupled Cluster"}
         };
