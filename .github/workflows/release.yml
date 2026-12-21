@@ -110,11 +110,28 @@ jobs:
           $rtLib = "${{ github.workspace }}\runtime\Library"
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$rtLib;$env:Qt6_DIR"
           cmake --build build
+          $env:QT_QPA_PLATFORM = "offscreen"
+          ctest --test-dir build --output-on-failure
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue runtime\include, runtime\Library\include
           Get-ChildItem -Path runtime -Filter *.lib -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
           cd build
           cpack -G NSIS -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.1-win64
           cpack -G ZIP -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.1-win64
+      - name: Verify win64.zip package
+        shell: pwsh
+        run: |
+          Expand-Archive -Path build\rho-2026.1.1-win64.zip -DestinationPath C:\rho_verify -Force
+          $rhoExe = (Get-ChildItem C:\rho_verify -Filter rho.exe -Recurse | Select-Object -First 1).FullName
+          $pkgRoot = Split-Path (Split-Path $rhoExe -Parent) -Parent
+          & "$pkgRoot\runtime\Library\bin\xtb.exe" --version | Select-Object -First 5
+          & "$pkgRoot\runtime\python.exe" -c "import psi4, pyscf, rdkit, openbabel; from pyscf import gto, dft, tddft; m=gto.M(atom='O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587', basis='sto-3g', verbose=0); mf=dft.RKS(m); mf.xc='b3lyp'; mf.kernel(); assert mf.converged; td=tddft.TDDFT(mf); td.nstates=1; td.kernel(); print('Win64 ZIP PySCF OK:', mf.e_tot)"
+          if (dumpbin /disasm "$pkgRoot\runtime\Lib\site-packages\pyscf\lib\libcgto.dll" | Select-String -Pattern "zmm" -Quiet) { Write-Warning "AVX-512 zmm instructions detected in Windows libcgto.dll" }
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $p = Start-Process -FilePath $rhoExe -PassThru
+          Start-Sleep -Seconds 4
+          if ($p.HasExited) { throw "rho.exe exited prematurely with code $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+          Remove-Item -Recurse -Force C:\rho_verify
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
@@ -145,6 +162,7 @@ jobs:
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="${{ github.workspace }}/runtime;${{ env.Qt6_DIR }}"
           cmake --build build
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
           mkdir -p rho.app/Contents/MacOS rho.app/Contents/Resources
           cp build/rho rho.app/Contents/MacOS/rho
           cp -r rho_worker rho.app/Contents/Resources/
@@ -153,6 +171,18 @@ jobs:
           macdeployqt6 rho.app
           mv runtime rho.app/Contents/Resources/
           hdiutil create -volname "rho" -srcfolder rho.app -ov -format UDZO rho-2026.1.1-macos.dmg
+      - name: Verify macOS .dmg package
+        run: |
+          mkdir -p /tmp/rho_mnt
+          hdiutil attach rho-2026.1.1-macos.dmg -mountpoint /tmp/rho_mnt -nobrowse -readonly
+          /tmp/rho_mnt/rho.app/Contents/Resources/runtime/bin/xtb --version >/dev/null
+          /tmp/rho_mnt/rho.app/Contents/Resources/runtime/bin/python3 -c "import psi4, pyscf, rdkit, openbabel; from pyscf import gto, dft, tddft; m=gto.M(atom='O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587', basis='sto-3g', verbose=0); mf=dft.RKS(m); mf.xc='b3lyp'; mf.kernel(); assert mf.converged; td=tddft.TDDFT(mf); td.nstates=1; td.kernel(); print('macOS DMG PySCF OK:', mf.e_tot)"
+          QT_QPA_PLATFORM=offscreen /tmp/rho_mnt/rho.app/Contents/MacOS/rho >/dev/null 2>&1 &
+          RHO_PID=$!
+          sleep 4
+          kill -0 $RHO_PID
+          kill $RHO_PID || true
+          hdiutil detach /tmp/rho_mnt
       - uses: actions/upload-artifact@v4
         with:
           name: macos-installer
