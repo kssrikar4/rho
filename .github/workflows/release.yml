@@ -116,7 +116,7 @@ jobs:
           ctest --test-dir build --output-on-failure
           if ($LASTEXITCODE -ne 0) {
             $ec = $LASTEXITCODE
-            if (Test-Path build\test_engines.exe) { .\build\test_engines.exe -v2; Write-Host "test_engines exit: $LASTEXITCODE" }
+            if (Test-Path build\test_engines.exe) { .\build\test_engines.exe -v2 -o build\te.log,txt; Get-Content build\te.log; Write-Host "test_engines exit: $LASTEXITCODE" }
             exit $ec
           }
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue runtime\include, runtime\Library\include
