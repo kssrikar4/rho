@@ -37,7 +37,7 @@ jobs:
         run: |
           micromamba create -p ./runtime -y -f environment.yml
           ./runtime/bin/python3 -c "import psi4, pyscf, rdkit, openbabel; assert tuple(map(int, pyscf.__version__.split('.')[:2])) >= (2, 15)"
-          rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man runtime/share/gtk-doc
+          rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man runtime/share/cmake runtime/share/gtk-doc
           find runtime -name "*.a" -delete
           find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
       - name: Build & Test
@@ -57,6 +57,7 @@ jobs:
           path: build/rho-2026.1.1-linux-x86_64.*
 
   build-windows:
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all' || github.event.inputs.target == 'windows'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -113,7 +114,7 @@ jobs:
         run: |
           micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb "psi4>=1.11" "pyscf>=2.15" rdkit openbabel ase numpy scipy h5py geometric
           ./runtime/bin/python3 -c "import psi4, pyscf, rdkit, openbabel; assert tuple(map(int, pyscf.__version__.split('.')[:2])) >= (2, 15)"
-          rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man
+          rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man runtime/share/cmake
           find runtime -name "*.a" -delete
           find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
       - name: Build & Package .dmg
@@ -126,7 +127,7 @@ jobs:
           cp logo.png rho.app/Contents/Resources/
           # Deploy Qt frameworks BEFORE copying runtime/ so macdeployqt6 doesn't scan 50k conda files
           macdeployqt6 rho.app
-          cp -r runtime rho.app/Contents/Resources/
+          mv runtime rho.app/Contents/Resources/
           hdiutil create -volname "rho" -srcfolder rho.app -ov -format UDZO rho-2026.1.1-macos.dmg
       - uses: actions/upload-artifact@v4
         with:
