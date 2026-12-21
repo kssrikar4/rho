@@ -28,15 +28,15 @@
 
 Download the installer for your operating system from the [Releases](https://github.com/kssrikar4/rho/releases) page:
 
-- **Windows**: Run `rho-2026.1.0-win64.exe`
-- **macOS**: Open `rho-2026.1.0-macos.dmg` and drag **rho** to **Applications**
-- **Linux (Debian / Ubuntu)**: `sudo dpkg -i rho-2026.1.0-linux-x86_64.deb`
-- **Linux (Fedora / RHEL)**: `sudo rpm -i rho-2026.1.0-linux-x86_64.rpm`
+- **Windows**: Run `rho-2026.1.1-win64.exe`
+- **macOS**: Open `rho-2026.1.1-macos.dmg` and drag **rho** to **Applications**
+- **Linux (Debian / Ubuntu)**: `sudo dpkg -i rho-2026.1.1-linux-x86_64.deb`
+- **Linux (Fedora / RHEL)**: `sudo rpm -i rho-2026.1.1-linux-x86_64.rpm`
 
 ### 2. Basic Workflow
 
 1. **Load a molecule**: Use **File → Import Molecule...** (`.pdb`, `.sdf`, `.mol`, `.xyz`), **Build from SMILES / InChI...** (`Ctrl+Shift+S`), or sketch directly in the left **Molecular Sketcher** panel.
-2. **Run a calculation**: Press `Ctrl+Return` (**Calculate → New Calculation...**), choose your calculation type (*Single-Point*, *Geometry Optimization*, *Frequency & Thermochemistry*, or *Excited States / UV-Vis*), and click **Run Calculation**.
+2. **Run a calculation**: Press `Ctrl+Return` (**Calculate → New Calculation...**), select the calculation type (*Single-Point Energy*, *Geometry Optimization*, *Frequency & Thermochemistry*, *Gradient*, or *Excited States / UV-Vis*)—the appropriate quantum chemistry engine and `B3LYP/def2-SVP` (or `GFN2-xTB`) defaults are assigned automatically—and click **Run Calculation**.
 3. **Inspect & export**: Explore **Orbitals** (including 3D HOMO/LUMO surfaces), **Vibrations / IR** (with 3D mode animation), **Opt History**, and **Excited States** in the right-hand **Calculation Results** panel. Right-click any plot or click **Save Plot...** to export PNG or CSV files.
 
 Full step-by-step guides are available in the **[User Documentation](https://kssrikar4.github.io/rho/)**.

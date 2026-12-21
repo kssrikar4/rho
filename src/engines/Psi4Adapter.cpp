@@ -49,6 +49,9 @@ QString buildPsi4Script(const Molecule& mol, const CalculationSpec& spec) {
                          .arg(a.position.z, 0, 'f', 10);
     }
     geomLines += "  units angstrom\n";
+    if (spec.calcType == CalcType::GeometryOptimization) {
+        geomLines += "  symmetry c1\n";
+    }
 
     QString calcCall;
     const QString mStr = psi4MethodString(spec);

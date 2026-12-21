@@ -56,8 +56,8 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
     m_solvCombo = new QComboBox(basicBox);
     m_solventEdit = new QLineEdit("water", basicBox);
 
-    form->addRow("Engine:", m_engineCombo);
     form->addRow("Calculation:", m_calcTypeCombo);
+    form->addRow("Engine:", m_engineCombo);
     form->addRow("Method:", m_methodCombo);
     form->addRow("Basis Set:", m_basisCombo);
     form->addRow("Spin Treatment:", m_spinCombo);
@@ -181,6 +181,7 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
     connect(m_expertCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_expertBox->setVisible(on);
         m_inputPreview->setReadOnly(!on);
+        updateRowVisibility();
     });
     connect(resetPreviewBtn, &QPushButton::clicked, this, [this]() {
         m_userEditedInput = false;
@@ -194,8 +195,10 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
 
     connect(m_engineCombo, qOverload<int>(&QComboBox::currentIndexChanged), this,
             &CalculationSetupDialog::onEngineChanged);
+    connect(m_calcTypeCombo, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            &CalculationSetupDialog::onCalcTypeChanged);
 
-    for (auto* cb : {m_calcTypeCombo, m_methodCombo, m_basisCombo, m_spinCombo, m_dispCombo,
+    for (auto* cb : {m_methodCombo, m_basisCombo, m_spinCombo, m_dispCombo,
                      m_solvCombo, m_guessCombo, m_gridCombo, m_excitedMethodCombo}) {
         connect(cb, qOverload<int>(&QComboBox::currentIndexChanged), this,
                 &CalculationSetupDialog::onSpecFieldChanged);
@@ -218,10 +221,65 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
     connect(m_memorySpin, qOverload<int>(&QSpinBox::valueChanged), this,
             &CalculationSetupDialog::onSpecFieldChanged);
 
-    onEngineChanged();
+    m_updating = true;
+    for (auto ct : {engines::CalcType::SinglePoint, engines::CalcType::GeometryOptimization,
+                    engines::CalcType::Frequency, engines::CalcType::Gradient,
+                    engines::CalcType::ExcitedStates}) {
+        m_calcTypeCombo->addItem(engines::calcTypeToString(ct), static_cast<int>(ct));
+    }
+    m_updating = false;
+    onCalcTypeChanged();
+}
+
+engines::EngineId CalculationSetupDialog::preferredEngineFor(engines::CalcType ct) const {
+    engines::EngineId best = engines::EngineId::PySCF;
+    switch (ct) {
+    case engines::CalcType::SinglePoint:
+    case engines::CalcType::ExcitedStates:
+        best = engines::EngineId::PySCF;
+        break;
+    case engines::CalcType::GeometryOptimization:
+    case engines::CalcType::Gradient:
+        best = engines::EngineId::Psi4;
+        break;
+    case engines::CalcType::Frequency:
+        best = engines::EngineId::Xtb;
+        break;
+    }
+    for (const auto& st : m_engines) {
+        if (st.id == best && st.executableFound) return best;
+    }
+    for (const auto& st : m_engines) {
+        if (!st.adapterImplemented || !st.executableFound) continue;
+        const auto cap = engines::EngineRegistry::capabilitiesFor(st.id);
+        for (auto supported : cap.calcTypes) {
+            if (supported == ct) return st.id;
+        }
+    }
+    return best;
+}
+
+void CalculationSetupDialog::onCalcTypeChanged() {
+    if (m_updating) return;
+    const auto ct = static_cast<engines::CalcType>(m_calcTypeCombo->currentData().toInt());
+    if (!m_expertCheck->isChecked()) {
+        const auto best = preferredEngineFor(ct);
+        const int engIdx = m_engineCombo->findData(static_cast<int>(best));
+        if (engIdx >= 0 && m_engineCombo->currentIndex() != engIdx) {
+            m_updating = true;
+            m_engineCombo->setCurrentIndex(engIdx);
+            m_updating = false;
+        }
+        populateForEngine(best);
+    } else {
+        updateRowVisibility();
+    }
+    m_userEditedInput = false;
+    updateInputPreview();
 }
 
 void CalculationSetupDialog::onEngineChanged() {
+    if (m_updating) return;
     const auto id = static_cast<engines::EngineId>(m_engineCombo->currentData().toInt());
     populateForEngine(id);
     m_userEditedInput = false;
@@ -240,6 +298,7 @@ void CalculationSetupDialog::updateRowVisibility() {
     const auto id = static_cast<engines::EngineId>(m_engineCombo->currentData().toInt());
     const auto cap = engines::EngineRegistry::capabilitiesFor(id);
 
+    m_basicForm->setRowVisible(m_engineCombo, m_expertCheck->isChecked());
     m_basicForm->setRowVisible(m_basisCombo, cap.requiresBasisSet);
     m_basicForm->setRowVisible(m_dispCombo, cap.dispersions.size() > 1);
     m_basicForm->setRowVisible(m_solvCombo, cap.solvations.size() > 1);
@@ -269,15 +328,22 @@ void CalculationSetupDialog::populateForEngine(engines::EngineId id) {
     m_updating = true;
     const auto cap = engines::EngineRegistry::capabilitiesFor(id);
 
-    m_calcTypeCombo->clear();
-    for (auto ct : cap.calcTypes) {
-        m_calcTypeCombo->addItem(engines::calcTypeToString(ct), static_cast<int>(ct));
+    const auto curCt = m_calcTypeCombo->currentData();
+    if (m_expertCheck->isChecked()) {
+        m_calcTypeCombo->clear();
+        for (auto ct : cap.calcTypes) {
+            m_calcTypeCombo->addItem(engines::calcTypeToString(ct), static_cast<int>(ct));
+        }
+        const int ctIdx = m_calcTypeCombo->findData(curCt);
+        if (ctIdx >= 0) m_calcTypeCombo->setCurrentIndex(ctIdx);
     }
 
     m_methodCombo->clear();
     for (const auto& m : cap.methods) {
         m_methodCombo->addItem(QString("%1 (%2)").arg(m.id, m.category), m.id);
     }
+    const int dftIdx = m_methodCombo->findData("B3LYP");
+    if (dftIdx >= 0) m_methodCombo->setCurrentIndex(dftIdx);
 
     m_basisCombo->clear();
     m_basisCombo->setEnabled(cap.requiresBasisSet);

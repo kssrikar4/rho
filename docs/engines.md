@@ -2,15 +2,17 @@
 
 Press **`Ctrl+Return`** (or open **Calculate → New Calculation...**) to configure and launch a quantum chemistry job.
 
-The setup window automatically adapts to your chosen engine—only options supported by that engine and calculation type are shown.
+In standard mode, **rho** automatically selects the computational engine best suited to the requested calculation type (with `B3LYP/def2-SVP` defaults for DFT tasks). Enable **Expert Configuration Mode** to override the assigned engine manually.
 
-## Available Engines
+## Automatic Task-to-Engine Assignment
 
-| Engine | Best For | Supported Calculations |
+| Calculation Type | Assigned Engine | Rationale |
 |---|---|---|
-| **xtb** | Fast geometry optimizations, conformational screening, and frequencies for large organic/inorganic systems | Single-Point Energy, Geometry Optimization, Frequency & Thermochemistry, Analytical Gradient |
-| **Psi4** | Accurate ab initio & DFT energies, geometries, vibrational spectra, and coupled-cluster benchmarks | Single-Point Energy, Geometry Optimization, Frequency & Thermochemistry, Analytical Gradient |
-| **PySCF** | DFT/HF calculations, 3D orbital/density cubes, and UV-Vis excited-state spectra | Single-Point Energy, Geometry Optimization, Analytical Gradient, Excited States (TD-DFT / TDA) |
+| **Single-Point Energy** | **PySCF** | Electronic energies, orbital eigenvalues, and volumetric 3D HOMO/LUMO and density cubes |
+| **Geometry Optimization** | **Psi4** | Analytical DFT gradients, CPCM solvation, D3(BJ) dispersion, and frozen-atom constraints |
+| **Frequency & Thermochemistry** | **xtb** | Rapid GFN2-xTB harmonic Hessian, IR intensities, normal mode vectors, and thermochemical corrections |
+| **Analytical Gradient** | **Psi4** | Ab initio and DFT nuclear gradients |
+| **Excited States / UV-Vis** | **PySCF** | Singlet and triplet TD-DFT / TDA excitation energies and oscillator strengths |
 
 ## Methods & Solvation
 

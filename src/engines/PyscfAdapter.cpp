@@ -71,13 +71,17 @@ QString buildPyscfScript(const Molecule& mol, const CalculationSpec& spec) {
             "td.nstates = %1\n"
             "td.singlet = %2\n"
             "td.kernel()\n"
+            "if hasattr(td, 'converged') and td.converged is not None:\n"
+            "    import numpy as np\n"
+            "    if not bool(np.all(td.converged)):\n"
+            "        result['td_unconverged'] = True\n"
             "osc = td.oscillator_strength(gauge='length')\n"
             "for i, e_au in enumerate(td.e):\n"
             "    e_ev = float(e_au * 27.211386245988)\n"
             "    if e_ev <= 0.05:\n"
             "        result['td_instability'] = True\n"
             "        continue\n"
-            "    if e_ev < 0.25:\n"
+            "    if e_ev < 0.50:\n"
             "        result['td_instability'] = True\n"
             "    wl = 1239.841984 / e_ev\n"
             "    result['excited_states'].append({\n"
@@ -361,7 +365,10 @@ CalculationResult PyscfAdapter::parseOutput(const QString& workDir, const QStrin
     res.success = true;
     if (obj["td_instability"].toBool(false)) {
         res.statusText = "Completed (Unstable State Warning)";
-        res.errorMessage = "Near-zero or negative TD-DFT excitation detected; verify geometry and spin state.";
+        res.errorMessage = "Near-zero or negative TD-DFT excitation detected; verify geometry, spin state, or PySCF version.";
+    } else if (obj["td_unconverged"].toBool(false)) {
+        res.statusText = "Completed (Partial TD-DFT Convergence)";
+        res.errorMessage = "One or more higher excited-state roots did not fully converge.";
     } else {
         res.statusText = "Completed";
     }

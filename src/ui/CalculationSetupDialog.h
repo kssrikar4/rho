@@ -30,12 +30,14 @@ public:
     engines::CalculationSpec calculationSpec() const;
 
 private slots:
+    void onCalcTypeChanged();
     void onEngineChanged();
     void onSpecFieldChanged();
     void onExportSlurm();
 
 private:
     void populateForEngine(engines::EngineId id);
+    engines::EngineId preferredEngineFor(engines::CalcType ct) const;
     void updateRowVisibility();
     void updateInputPreview();
 

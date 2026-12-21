@@ -35,6 +35,7 @@ jobs:
         shell: bash -el {0}
         run: |
           micromamba create -p ./runtime -y -f environment.yml
+          ./runtime/bin/python3 -c "import psi4, pyscf, rdkit, openbabel; assert tuple(map(int, pyscf.__version__.split('.')[:2])) >= (2, 15)"
           rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man runtime/share/gtk-doc
           find runtime -name "*.a" -delete
           find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
@@ -46,13 +47,13 @@ jobs:
       - name: Package .deb, .rpm, .tar.gz
         run: |
           cd build
-          cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64 -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_DEPENDS="libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6opengl6, libqt6openglwidgets6, libqt6sql6, libsqlite3-0"
-          cpack -G RPM -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64
-          cpack -G TGZ -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-linux-x86_64
+          cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.1-linux-x86_64 -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_DEPENDS="libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6opengl6, libqt6openglwidgets6, libqt6sql6, libsqlite3-0"
+          cpack -G RPM -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.1-linux-x86_64
+          cpack -G TGZ -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.1-linux-x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: linux-installers
-          path: build/rho-2026.1.0-linux-x86_64.*
+          path: build/rho-2026.1.1-linux-x86_64.*
 
   build-windows:
     runs-on: windows-latest
@@ -68,7 +69,7 @@ jobs:
       - name: Create & prune Windows scientific runtime
         shell: bash -el {0}
         run: |
-          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf libgomp rdkit openbabel ase numpy scipy h5py geometric
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 "pyscf>=2.15" libgomp rdkit openbabel ase numpy scipy h5py geometric
           micromamba create -p /tmp/mkl26 -y -c conda-forge "mkl>=2026" --no-deps
           cp /tmp/mkl26/Library/bin/*.3.dll runtime/Lib/site-packages/pyscf/lib/
           rm -rf /tmp/mkl26
@@ -86,14 +87,14 @@ jobs:
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue runtime\include, runtime\Library\include
           Get-ChildItem -Path runtime -Filter *.lib -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
           cd build
-          cpack -G NSIS -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-win64
-          cpack -G ZIP -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.0-win64
+          cpack -G NSIS -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.1-win64
+          cpack -G ZIP -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.1-win64
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
           path: |
-            build/rho-2026.1.0-win64.exe
-            build/rho-2026.1.0-win64.zip
+            build/rho-2026.1.1-win64.exe
+            build/rho-2026.1.1-win64.zip
 
   build-macos:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all'
@@ -109,7 +110,8 @@ jobs:
       - name: Create & prune macOS scientific runtime
         shell: bash -el {0}
         run: |
-          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 pyscf rdkit openbabel ase numpy scipy h5py geometric
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 "pyscf>=2.15" rdkit openbabel ase numpy scipy h5py geometric
+          ./runtime/bin/python3 -c "import psi4, pyscf, rdkit, openbabel; assert tuple(map(int, pyscf.__version__.split('.')[:2])) >= (2, 15)"
           rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man
           find runtime -name "*.a" -delete
           find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
@@ -124,11 +126,11 @@ jobs:
           # Deploy Qt frameworks BEFORE copying runtime/ so macdeployqt6 doesn't scan 50k conda files
           macdeployqt6 rho.app
           cp -r runtime rho.app/Contents/Resources/
-          hdiutil create -volname "rho" -srcfolder rho.app -ov -format UDZO rho-2026.1.0-macos.dmg
+          hdiutil create -volname "rho" -srcfolder rho.app -ov -format UDZO rho-2026.1.1-macos.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: macos-installer
-          path: rho-2026.1.0-macos.dmg
+          path: rho-2026.1.1-macos.dmg
 
   publish:
     needs: [build-linux, build-windows, build-macos]

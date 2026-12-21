@@ -7,32 +7,32 @@
 ### Linux (Debian / Ubuntu)
 
 ```bash
-sudo apt install ./rho-2026.1.0-linux-x86_64.deb
+sudo apt install ./rho-2026.1.1-linux-x86_64.deb
 rho
 ```
 
 ### Linux (Fedora / RHEL / openSUSE)
 
 ```bash
-sudo rpm -i rho-2026.1.0-linux-x86_64.rpm
+sudo rpm -i rho-2026.1.1-linux-x86_64.rpm
 rho
 ```
 
 ### Linux (Portable Tarball)
 
 ```bash
-tar -xzf rho-2026.1.0-linux-x86_64.tar.gz
-./rho-2026.1.0-linux-x86_64/bin/rho
+tar -xzf rho-2026.1.1-linux-x86_64.tar.gz
+./rho-2026.1.1-linux-x86_64/bin/rho
 ```
 
 ### Windows
 
-- **Installer**: Run `rho-2026.1.0-win64.exe` from the Releases page and launch **rho** from the Start Menu or Desktop shortcut.
-- **Portable Archive**: Extract `rho-2026.1.0-win64.zip` and run `bin\rho.exe`.
+- **Installer**: Run `rho-2026.1.1-win64.exe` from the Releases page and launch **rho** from the Start Menu or Desktop shortcut.
+- **Portable Archive**: Extract `rho-2026.1.1-win64.zip` and run `bin\rho.exe`.
 
 ### macOS
 
-- Open `rho-2026.1.0-macos.dmg`, drag **rho.app** to **Applications**, and launch it.
+- Open `rho-2026.1.1-macos.dmg`, drag **rho.app** to **Applications**, and launch it.
 
 ## Building from Source
 
