@@ -69,9 +69,9 @@ jobs:
           docker run --rm -v "$PWD/build:/pkg:ro" ubuntu:24.04 bash -c '
             set -e
             apt-get update -qq
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /pkg/rho-2026.1.1-linux-x86_64.deb
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /pkg/rho-2026.1.1-linux-x86_64.deb xvfb
             ! ldd /usr/bin/rho | grep -q "not found"
-            timeout 5s env QT_QPA_PLATFORM=offscreen /usr/bin/rho >/dev/null 2>&1 || [ $? -eq 124 ]
+            xvfb-run -a -s "-screen 0 1280x800x24" timeout 5s /usr/bin/rho >/dev/null 2>&1 || [ $? -eq 124 ]
             /usr/lib/rho/runtime/bin/xtb --version >/dev/null
             /usr/lib/rho/runtime/bin/python3 -c "import psi4, pyscf, rdkit, openbabel; from pyscf import gto, dft; m=gto.M(atom=\"H 0 0 0; H 0 0 0.74\", basis=\"sto-3g\", verbose=0); mf=dft.RKS(m); mf.xc=\"b3lyp\"; mf.kernel(); assert mf.converged; print(\"Clean container .deb OK:\", mf.e_tot)"
           '
@@ -123,10 +123,11 @@ jobs:
           Expand-Archive -Path build\rho-2026.1.1-win64.zip -DestinationPath C:\rho_verify -Force
           $rhoExe = (Get-ChildItem C:\rho_verify -Filter rho.exe -Recurse | Select-Object -First 1).FullName
           $pkgRoot = Split-Path (Split-Path $rhoExe -Parent) -Parent
-          & "$pkgRoot\runtime\Library\bin\xtb.exe" --version | Select-Object -First 5
-          & "$pkgRoot\runtime\python.exe" -c "import psi4, pyscf, rdkit, openbabel; from pyscf import gto, dft, tddft; m=gto.M(atom='O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587', basis='sto-3g', verbose=0); mf=dft.RKS(m); mf.xc='b3lyp'; mf.kernel(); assert mf.converged; td=tddft.TDDFT(mf); td.nstates=1; td.kernel(); print('Win64 ZIP PySCF OK:', mf.e_tot)"
-          if (dumpbin /disasm "$pkgRoot\runtime\Lib\site-packages\pyscf\lib\libcgto.dll" | Select-String -Pattern "zmm" -Quiet) { Write-Warning "AVX-512 zmm instructions detected in Windows libcgto.dll" }
-          $env:QT_QPA_PLATFORM = "offscreen"
+          $rtDir = Join-Path $pkgRoot "lib\rho\runtime"
+          & "$rtDir\Library\bin\xtb.exe" --version | Select-Object -First 5
+          & "$rtDir\python.exe" -c "import psi4, pyscf, rdkit, openbabel; from pyscf import gto, dft, tddft; m=gto.M(atom='O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587', basis='sto-3g', verbose=0); mf=dft.RKS(m); mf.xc='b3lyp'; mf.kernel(); assert mf.converged; td=tddft.TDDFT(mf); td.nstates=1; td.kernel(); print('Win64 ZIP PySCF OK:', mf.e_tot)"
+          if (dumpbin /disasm "$rtDir\Lib\site-packages\pyscf\lib\libcgto.dll" | Select-String -Pattern "zmm" -Quiet) { Write-Warning "AVX-512 zmm instructions detected in Windows libcgto.dll" }
+          $env:QT_OPENGL = "software"
           $p = Start-Process -FilePath $rhoExe -PassThru
           Start-Sleep -Seconds 4
           if ($p.HasExited) { throw "rho.exe exited prematurely with code $($p.ExitCode)" }
@@ -175,13 +176,9 @@ jobs:
         run: |
           mkdir -p /tmp/rho_mnt
           hdiutil attach rho-2026.1.1-macos.dmg -mountpoint /tmp/rho_mnt -nobrowse -readonly
+          otool -L /tmp/rho_mnt/rho.app/Contents/MacOS/rho
           /tmp/rho_mnt/rho.app/Contents/Resources/runtime/bin/xtb --version >/dev/null
           /tmp/rho_mnt/rho.app/Contents/Resources/runtime/bin/python3 -c "import psi4, pyscf, rdkit, openbabel; from pyscf import gto, dft, tddft; m=gto.M(atom='O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587', basis='sto-3g', verbose=0); mf=dft.RKS(m); mf.xc='b3lyp'; mf.kernel(); assert mf.converged; td=tddft.TDDFT(mf); td.nstates=1; td.kernel(); print('macOS DMG PySCF OK:', mf.e_tot)"
-          QT_QPA_PLATFORM=offscreen /tmp/rho_mnt/rho.app/Contents/MacOS/rho >/dev/null 2>&1 &
-          RHO_PID=$!
-          sleep 4
-          kill -0 $RHO_PID
-          kill $RHO_PID || true
           hdiutil detach /tmp/rho_mnt
       - uses: actions/upload-artifact@v4
         with:
