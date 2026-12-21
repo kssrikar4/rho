@@ -3,10 +3,10 @@ channels:
   - conda-forge
 dependencies:
   - python=3.11
+  - pip
   - sqlite
   - xtb=6.8.*
   - psi4>=1.11
-  - pyscf>=2.15
   - geometric=1.1.*
   - rdkit>=2026.09
   - openbabel>=3.2
@@ -14,3 +14,5 @@ dependencies:
   - numpy
   - scipy>=1.17
   - h5py>=3.16
+  - pip:
+    - pyscf>=2.15

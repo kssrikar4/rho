@@ -267,7 +267,7 @@ CalculationResult PyscfAdapter::parseOutput(const QString& workDir, const QStrin
     if (exitCode != 0) {
         res.success = false;
         res.statusText = QString("Failed (exit code %1)").arg(exitCode);
-        res.errorMessage = stdErr.isEmpty() ? "PySCF job failed" : stdErr.trimmed();
+        res.errorMessage = stdErr.isEmpty() ? QString("PySCF job failed (exit code %1)").arg(exitCode) : stdErr.trimmed();
         return res;
     }
 
