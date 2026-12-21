@@ -115,8 +115,9 @@ jobs:
           $env:QT_QPA_PLATFORM = "offscreen"
           ctest --test-dir build --output-on-failure
           if ($LASTEXITCODE -ne 0) {
-            if (Test-Path build\Testing\Temporary\LastTest.log) { Get-Content build\Testing\Temporary\LastTest.log }
-            exit $LASTEXITCODE
+            $ec = $LASTEXITCODE
+            if (Test-Path build\test_engines.exe) { .\build\test_engines.exe -v2; Write-Host "test_engines exit: $LASTEXITCODE" }
+            exit $ec
           }
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue runtime\include, runtime\Library\include
           Get-ChildItem -Path runtime -Filter *.lib -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
