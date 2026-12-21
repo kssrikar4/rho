@@ -14,6 +14,7 @@ on:
         options:
           - all
           - windows
+          - macos
 
 permissions:
   contents: write
@@ -97,7 +98,7 @@ jobs:
             build/rho-2026.1.1-win64.zip
 
   build-macos:
-    if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all'
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all' || github.event.inputs.target == 'macos'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -110,7 +111,7 @@ jobs:
       - name: Create & prune macOS scientific runtime
         shell: bash -el {0}
         run: |
-          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb psi4 "pyscf>=2.15" rdkit openbabel ase numpy scipy h5py geometric
+          micromamba create -p ./runtime -y -c conda-forge python=3.11 sqlite xtb "psi4>=1.11" "pyscf>=2.15" rdkit openbabel ase numpy scipy h5py geometric
           ./runtime/bin/python3 -c "import psi4, pyscf, rdkit, openbabel; assert tuple(map(int, pyscf.__version__.split('.')[:2])) >= (2, 15)"
           rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man
           find runtime -name "*.a" -delete
