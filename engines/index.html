@@ -54,7 +54,7 @@
               <ul class="current">
                 <li class="toctree-l1 current"><a class="reference internal current" href="#">Running Calculations</a>
     <ul class="current">
-    <li class="toctree-l2"><a class="reference internal" href="#available-engines">Available Engines</a>
+    <li class="toctree-l2"><a class="reference internal" href="#automatic-task-to-engine-assignment">Automatic Task-to-Engine Assignment</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#methods-solvation">Methods &amp; Solvation</a>
     </li>
@@ -98,31 +98,41 @@
               
                 <h1 id="running-calculations">Running Calculations<a class="headerlink" href="#running-calculations" title="Permanent link">&para;</a></h1>
 <p>Press <strong><code>Ctrl+Return</code></strong> (or open <strong>Calculate → New Calculation...</strong>) to configure and launch a quantum chemistry job.</p>
-<p>The setup window automatically adapts to your chosen engine—only options supported by that engine and calculation type are shown.</p>
-<h2 id="available-engines">Available Engines<a class="headerlink" href="#available-engines" title="Permanent link">&para;</a></h2>
+<p>In standard mode, <strong>rho</strong> automatically selects the computational engine best suited to the requested calculation type (with <code>B3LYP/def2-SVP</code> defaults for DFT tasks). Enable <strong>Expert Configuration Mode</strong> to override the assigned engine manually.</p>
+<h2 id="automatic-task-to-engine-assignment">Automatic Task-to-Engine Assignment<a class="headerlink" href="#automatic-task-to-engine-assignment" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>Engine</th>
-<th>Best For</th>
-<th>Supported Calculations</th>
+<th>Calculation Type</th>
+<th>Assigned Engine</th>
+<th>Rationale</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>xtb</strong></td>
-<td>Fast geometry optimizations, conformational screening, and frequencies for large organic/inorganic systems</td>
-<td>Single-Point Energy, Geometry Optimization, Frequency &amp; Thermochemistry, Analytical Gradient</td>
-</tr>
-<tr>
-<td><strong>Psi4</strong></td>
-<td>Accurate ab initio &amp; DFT energies, geometries, vibrational spectra, and coupled-cluster benchmarks</td>
-<td>Single-Point Energy, Geometry Optimization, Frequency &amp; Thermochemistry, Analytical Gradient</td>
-</tr>
-<tr>
+<td><strong>Single-Point Energy</strong></td>
 <td><strong>PySCF</strong></td>
-<td>DFT/HF calculations, 3D orbital/density cubes, and UV-Vis excited-state spectra</td>
-<td>Single-Point Energy, Geometry Optimization, Analytical Gradient, Excited States (TD-DFT / TDA)</td>
+<td>Electronic energies, orbital eigenvalues, and volumetric 3D HOMO/LUMO and density cubes</td>
+</tr>
+<tr>
+<td><strong>Geometry Optimization</strong></td>
+<td><strong>Psi4</strong></td>
+<td>Analytical DFT gradients, CPCM solvation, D3(BJ) dispersion, and frozen-atom constraints</td>
+</tr>
+<tr>
+<td><strong>Frequency &amp; Thermochemistry</strong></td>
+<td><strong>xtb</strong></td>
+<td>Rapid GFN2-xTB harmonic Hessian, IR intensities, normal mode vectors, and thermochemical corrections</td>
+</tr>
+<tr>
+<td><strong>Analytical Gradient</strong></td>
+<td><strong>Psi4</strong></td>
+<td>Ab initio and DFT nuclear gradients</td>
+</tr>
+<tr>
+<td><strong>Excited States / UV-Vis</strong></td>
+<td><strong>PySCF</strong></td>
+<td>Singlet and triplet TD-DFT / TDA excitation energies and oscillator strengths</td>
 </tr>
 </tbody>
 </table>
