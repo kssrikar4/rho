@@ -16,6 +16,17 @@ on:
           - linux
           - windows
           - macos
+          - publish_only
+      publish_tag:
+        description: 'Optional release tag to publish artifacts to'
+        required: false
+        default: ''
+        type: string
+      run_id:
+        description: 'Optional workflow run ID to republish artifacts from'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -137,14 +148,23 @@ jobs:
 
   publish:
     needs: [build-linux, build-windows, build-macos]
-    if: always() && startsWith(github.ref, 'refs/tags/v') && (needs.build-linux.result == 'success' || needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
+    if: always() && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish_tag != '')) && (github.event.inputs.target == 'publish_only' || needs.build-linux.result == 'success' || needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
+        if: github.event.inputs.run_id == ''
         with:
+          path: artifacts
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: github.event.inputs.run_id != ''
+        with:
+          run-id: ${{ github.event.inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.inputs.publish_tag || github.ref_name }}
           files: artifacts/*
           generate_release_notes: true
