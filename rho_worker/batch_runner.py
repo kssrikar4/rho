@@ -30,11 +30,16 @@ def _run_single_xtb_task(task: Dict[str, Any]) -> Dict[str, Any]:
             [xtb_exe, "input.xyz", *args],
             cwd=tmpdir,
             env=env,
-            capture_output=True,
-            text=True,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
         )
+        stdout_text = proc.stdout or ""
+        stderr_text = proc.stderr or ""
         energy = None
-        for line in proc.stdout.splitlines():
+        for line in stdout_text.splitlines():
             if "TOTAL ENERGY" in line and "Eh" in line:
                 parts = line.split()
                 for idx, tok in enumerate(parts):
@@ -49,7 +54,7 @@ def _run_single_xtb_task(task: Dict[str, Any]) -> Dict[str, Any]:
             "exit_code": proc.returncode,
             "energy_hartree": energy,
             "elapsed_s": round(time.perf_counter() - t0, 4),
-            "error": proc.stderr.strip() if proc.returncode != 0 else "",
+            "error": stderr_text.strip() if proc.returncode != 0 else "",
         }
 
 
@@ -76,7 +81,7 @@ def run_batch_xtb(tasks: List[Dict[str, Any]], max_workers: int = 0) -> Dict[str
     workers = max(1, workers)
     results = []
     t0 = time.perf_counter()
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(_run_single_xtb_task, t): t.get("id") for t in tasks}
         for fut in as_completed(futures):
             results.append(fut.result())
