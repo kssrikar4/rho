@@ -50,6 +50,34 @@ QString buildPyscfScript(const Molecule& mol, const CalculationSpec& spec) {
     const QString dampLine = (spec.scfDamping > 0.0)
                                  ? QString("mf.damp = %1\n").arg(spec.scfDamping, 0, 'f', 2)
                                  : QString{};
+    QString solvLine;
+    if (spec.solvation == SolvationModel::SMD) {
+        QString solvName = spec.solvent.trimmed();
+        if (solvName.isEmpty()) solvName = "water";
+        solvName.replace('\'', "");
+        solvLine = QString("mf = mf.SMD()\nmf.with_solvent.solvent = '%1'\n").arg(solvName);
+    }
+    QString gpuLine = "exec_device = 'CPU'\n";
+    if (spec.gpuBackend == GpuBackend::Cuda) {
+        gpuLine =
+            "import sys\n"
+            "try:\n"
+            "    import gpu4pyscf\n"
+            "    mf = mf.to_gpu()\n"
+            "    exec_device = 'CUDA (gpu4pyscf)'\n"
+            "except Exception as exc:\n"
+            "    sys.stderr.write('CUDA requested for PySCF but gpu4pyscf failed: ' + str(exc) + '\\n')\n"
+            "    sys.exit(2)\n";
+    } else if (spec.gpuBackend == GpuBackend::Auto) {
+        gpuLine =
+            "exec_device = 'CPU'\n"
+            "try:\n"
+            "    import gpu4pyscf\n"
+            "    mf = mf.to_gpu()\n"
+            "    exec_device = 'CUDA (gpu4pyscf)'\n"
+            "except Exception:\n"
+            "    pass\n";
+    }
 
     QString postScf;
     if (spec.method == "MP2") {
@@ -113,6 +141,8 @@ QString buildPyscfScript(const Molecule& mol, const CalculationSpec& spec) {
     const QString cubeBlock = spec.generateCubeFiles
         ? QString(
             "try:\n"
+            "    import numpy as np\n"
+            "    from pyscf.dft import numint\n"
             "    from pyscf.tools import cubegen\n"
             "    dm = mf.make_rdm1()\n"
             "    if isinstance(dm, (tuple, list)) or getattr(dm, 'ndim', 2) == 3:\n"
@@ -124,6 +154,37 @@ QString buildPyscfScript(const Molecule& mol, const CalculationSpec& spec) {
             "        cubegen.orbital(mol, 'homo.cube', mo_c[:, nocc - 1], nx=40, ny=40, nz=40)\n"
             "    if nocc < mo_c.shape[1]:\n"
             "        cubegen.orbital(mol, 'lumo.cube', mo_c[:, nocc], nx=40, ny=40, nz=40)\n"
+            "    nci_cube = cubegen.Cube(mol, nx=32, ny=32, nz=32)\n"
+            "    coords = nci_cube.get_coords()\n"
+            "    ao = numint.eval_ao(mol, coords, deriv=2)\n"
+            "    rho_all = numint.eval_rho(mol, ao, dm, xctype='MGGA')\n"
+            "    rho_v = np.maximum(rho_all[0], 1e-12)\n"
+            "    gnorm = np.sqrt(rho_all[1]**2 + rho_all[2]**2 + rho_all[3]**2)\n"
+            "    rdg = np.minimum(gnorm / (2.0 * (3.0 * np.pi**2)**(1.0 / 3.0) * rho_v**(4.0 / 3.0)), 10.0)\n"
+            "    c0 = ao[0] @ dm\n"
+            "    c1 = ao[1] @ dm\n"
+            "    c2 = ao[2] @ dm\n"
+            "    c3 = ao[3] @ dm\n"
+            "    dxx = 2.0 * (np.einsum('pi,pi->p', ao[4], c0) + np.einsum('pi,pi->p', ao[1], c1))\n"
+            "    dxy = 2.0 * (np.einsum('pi,pi->p', ao[5], c0) + np.einsum('pi,pi->p', ao[1], c2))\n"
+            "    dxz = 2.0 * (np.einsum('pi,pi->p', ao[6], c0) + np.einsum('pi,pi->p', ao[1], c3))\n"
+            "    dyy = 2.0 * (np.einsum('pi,pi->p', ao[7], c0) + np.einsum('pi,pi->p', ao[2], c2))\n"
+            "    dyz = 2.0 * (np.einsum('pi,pi->p', ao[8], c0) + np.einsum('pi,pi->p', ao[2], c3))\n"
+            "    dzz = 2.0 * (np.einsum('pi,pi->p', ao[9], c0) + np.einsum('pi,pi->p', ao[3], c3))\n"
+            "    H = np.empty((len(coords), 3, 3))\n"
+            "    H[:, 0, 0], H[:, 1, 1], H[:, 2, 2] = dxx, dyy, dzz\n"
+            "    H[:, 0, 1] = H[:, 1, 0] = dxy\n"
+            "    H[:, 0, 2] = H[:, 2, 0] = dxz\n"
+            "    H[:, 1, 2] = H[:, 2, 1] = dyz\n"
+            "    lam2 = np.linalg.eigvalsh(H)[:, 1]\n"
+            "    sign_l2_rho = np.sign(lam2) * rho_v\n"
+            "    nci_cube.write(rdg.reshape(nci_cube.nx, nci_cube.ny, nci_cube.nz), 'nci_rdg.cube')\n"
+            "    nci_cube.write(sign_l2_rho.reshape(nci_cube.nx, nci_cube.ny, nci_cube.nz), 'nci_sign.cube')\n"
+            "    mask = (rdg <= 1.2) & (np.abs(sign_l2_rho) <= 0.1)\n"
+            "    s_vals = sign_l2_rho[mask]\n"
+            "    r_vals = rdg[mask]\n"
+            "    step = max(1, len(s_vals) // 1500)\n"
+            "    result['nci_scatter'] = [[float(s_vals[i]), float(r_vals[i])] for i in range(0, len(s_vals), step)]\n"
             "except Exception:\n"
             "    pass\n")
         : QString{};
@@ -158,13 +219,14 @@ except Exception:
     )
 
 mf = %6(mol)
-%7%13%8mf.init_guess = '%14'
+%7%13%8%18%19mf.init_guess = '%14'
 %15%16mf.conv_tol = %9
 mf.max_cycle = %10
 mf.kernel()
 
 result = {
     'pyscf_version': pyscf.__version__,
+    'execution_device': exec_device,
     'point_group': getattr(mol, 'groupname', ''),
     'converged': bool(mf.converged),
     'total_energy': 0.0,
@@ -213,7 +275,9 @@ with open('rho_pyscf_result.json', 'w') as f:
         .arg(guessStr)
         .arg(diisLine)
         .arg(dampLine)
-        .arg(cubeBlock);
+        .arg(cubeBlock)
+        .arg(solvLine)
+        .arg(gpuLine);
 }
 
 } // namespace
@@ -290,6 +354,7 @@ CalculationResult PyscfAdapter::parseOutput(const QString& workDir, const QStrin
 
     const QJsonObject obj = doc.object();
     res.engineVersion = obj["pyscf_version"].toString();
+    res.executionDevice = obj["execution_device"].toString();
     res.pointGroup = obj["point_group"].toString();
     if (!obj["converged"].toBool(true)) {
         res.success = false;
@@ -361,6 +426,14 @@ CalculationResult PyscfAdapter::parseOutput(const QString& workDir, const QStrin
     res.homoCubeText = readCube("homo.cube");
     res.lumoCubeText = readCube("lumo.cube");
     res.densityCubeText = readCube("density.cube");
+    res.nciRdgCubeText = readCube("nci_rdg.cube");
+    res.nciSignCubeText = readCube("nci_sign.cube");
+    for (const auto& pt : obj["nci_scatter"].toArray()) {
+        const auto arr = pt.toArray();
+        if (arr.size() >= 2) {
+            res.nciScatter.emplace_back(arr[0].toDouble(), arr[1].toDouble());
+        }
+    }
 
     res.success = true;
     if (obj["td_instability"].toBool(false)) {

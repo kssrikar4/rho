@@ -2,6 +2,7 @@
 #include "core/RuntimeEnvironment.h"
 #include "engines/Psi4Adapter.h"
 #include "engines/PyscfAdapter.h"
+#include "engines/Cp2kAdapter.h"
 #include "engines/XtbAdapter.h"
 
 #include <QElapsedTimer>
@@ -29,6 +30,7 @@ std::unique_ptr<EngineAdapter> CalculationManager::createAdapter(EngineId id) {
     case EngineId::Xtb: return std::make_unique<XtbAdapter>();
     case EngineId::Psi4: return std::make_unique<Psi4Adapter>();
     case EngineId::PySCF: return std::make_unique<PyscfAdapter>();
+    case EngineId::Cp2k: return std::make_unique<Cp2kAdapter>();
     }
     return nullptr;
 }

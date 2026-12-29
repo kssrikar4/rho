@@ -41,6 +41,9 @@ QStringList buildXtbArgs(const Molecule& mol, const CalculationSpec& spec) {
     case CalcType::ExcitedStates:
         args << "--sp";
         break;
+    case CalcType::MolecularDynamics:
+        args << "--md";
+        break;
     }
 
     args << "--chrg" << QString::number(mol.charge());
@@ -59,29 +62,40 @@ QStringList buildXtbArgs(const Molecule& mol, const CalculationSpec& spec) {
     for (const auto& a : mol.atoms()) {
         if (a.frozen) { hasFrozen = true; break; }
     }
-    if (hasFrozen) {
+    if (hasFrozen || spec.calcType == CalcType::MolecularDynamics) {
         args << "--input" << "xcontrol.inp";
     }
 
     return args;
 }
 
-QString buildXcontrolConstraints(const Molecule& mol) {
+QString buildXcontrolConstraints(const Molecule& mol, const CalculationSpec& spec) {
+    QString out;
     QStringList frozenIndices;
     for (size_t i = 0; i < mol.atoms().size(); ++i) {
         if (mol.atoms()[i].frozen) {
             frozenIndices << QString::number(i + 1);
         }
     }
-    if (frozenIndices.isEmpty()) return {};
-    return QString("$fix\n  atoms: %1\n$end\n").arg(frozenIndices.join(','));
+    if (!frozenIndices.isEmpty()) {
+        out += QString("$fix\n  atoms: %1\n$end\n").arg(frozenIndices.join(','));
+    }
+    if (spec.calcType == CalcType::MolecularDynamics) {
+        const double dumpFs = std::max(spec.mdTimeStepFs, 10.0);
+        out += QString("$md\n  temp=%1\n  time=%2\n  step=%3\n  dump=%4\n$end\n")
+                   .arg(spec.mdTempK, 0, 'f', 1)
+                   .arg(spec.mdTimePs, 0, 'f', 3)
+                   .arg(spec.mdTimeStepFs, 0, 'f', 2)
+                   .arg(dumpFs, 0, 'f', 2);
+    }
+    return out;
 }
 
 } // namespace
 
 QString XtbAdapter::generateInputPreview(const Molecule& mol, const CalculationSpec& spec) const {
     const QStringList args = buildXtbArgs(mol, spec);
-    const QString xctrl = buildXcontrolConstraints(mol);
+    const QString xctrl = buildXcontrolConstraints(mol, spec);
     QString preview = QString("# Command:\nxtb %1\n\n# input.xyz:\n%2")
                           .arg(args.join(' '), io::XyzCodec::toString(mol));
     if (!xctrl.isEmpty()) {
@@ -103,7 +117,7 @@ bool XtbAdapter::prepareJob(const QString& workDir, const Molecule& mol, const C
         return false;
     }
 
-    const QString xctrl = buildXcontrolConstraints(mol);
+    const QString xctrl = buildXcontrolConstraints(mol, spec);
     if (!xctrl.isEmpty()) {
         QFile cf(QDir(workDir).filePath("xcontrol.inp"));
         if (!cf.open(QIODevice::WriteOnly | QIODevice::Text)) {
@@ -281,6 +295,42 @@ CalculationResult XtbAdapter::parseOutput(const QString& workDir, const QString&
                 bool ok = false;
                 const double q = ts.readLine().trimmed().toDouble(&ok);
                 if (ok) res.mullikenCharges.push_back(q);
+            }
+        }
+    }
+
+    const QString trjPath = QDir(workDir).filePath("xtb.trj");
+    if (QFile::exists(trjPath)) {
+        const auto trjRes = io::XyzCodec::readFile(trjPath, false);
+        if (trjRes.ok && !trjRes.frames.empty()) {
+            auto centroid = [](const Molecule& m) -> Vec3 {
+                Vec3 c{0.0, 0.0, 0.0};
+                if (m.atoms().empty()) return c;
+                for (const auto& a : m.atoms()) {
+                    c.x += a.position.x; c.y += a.position.y; c.z += a.position.z;
+                }
+                const double inv = 1.0 / static_cast<double>(m.atoms().size());
+                return {c.x * inv, c.y * inv, c.z * inv};
+            };
+            const auto& ref = trjRes.frames.front();
+            const Vec3 refC = centroid(ref);
+            const size_t nAt = ref.atoms().size();
+            for (size_t fi = 0; fi < trjRes.frames.size(); ++fi) {
+                const auto& fr = trjRes.frames[fi];
+                if (fr.atoms().size() != nAt || nAt == 0) continue;
+                const Vec3 frC = centroid(fr);
+                double sumSq = 0.0;
+                for (size_t ai = 0; ai < nAt; ++ai) {
+                    const double dx = (fr.atoms()[ai].position.x - frC.x) - (ref.atoms()[ai].position.x - refC.x);
+                    const double dy = (fr.atoms()[ai].position.y - frC.y) - (ref.atoms()[ai].position.y - refC.y);
+                    const double dz = (fr.atoms()[ai].position.z - frC.z) - (ref.atoms()[ai].position.z - refC.z);
+                    sumSq += dx * dx + dy * dy + dz * dz;
+                }
+                const double rmsd = std::sqrt(sumSq / static_cast<double>(nAt));
+                res.mdRmsdCurve.emplace_back(static_cast<double>(fi) * 10.0, rmsd);
+            }
+            if (!res.optimizedMolecule.has_value()) {
+                res.optimizedMolecule = trjRes.frames.back();
             }
         }
     }

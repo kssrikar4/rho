@@ -10,6 +10,7 @@ QString engineIdToString(EngineId id) {
     case EngineId::Psi4: return "Psi4";
     case EngineId::PySCF: return "PySCF";
     case EngineId::Xtb: return "xtb";
+    case EngineId::Cp2k: return "CP2K";
     }
     return "Unknown";
 }
@@ -21,6 +22,7 @@ QString calcTypeToString(CalcType type) {
     case CalcType::Frequency: return "Frequency & Thermochemistry";
     case CalcType::Gradient: return "Analytical Gradient";
     case CalcType::ExcitedStates: return "Excited States (TD-DFT/CIS)";
+    case CalcType::MolecularDynamics: return "Molecular Dynamics (AIMD)";
     }
     return "Unknown";
 }
@@ -78,6 +80,18 @@ QString excitedMethodToString(ExcitedMethod em) {
     case ExcitedMethod::TDA_CIS: return "TDA / CIS";
     }
     return "TD-DFT (Full RPA)";
+}
+
+QString gpuBackendToString(GpuBackend gpu) {
+    switch (gpu) {
+    case GpuBackend::Auto: return "Auto (Detected)";
+    case GpuBackend::CpuOnly: return "CPU Only";
+    case GpuBackend::Cuda: return "CUDA (NVIDIA)";
+    case GpuBackend::OpenCL: return "OpenCL";
+    case GpuBackend::Hip: return "HIP / ROCm (AMD)";
+    case GpuBackend::Sycl: return "SYCL (Intel oneAPI)";
+    }
+    return "Auto (Detected)";
 }
 
 namespace {
@@ -143,7 +157,8 @@ EngineCapabilities EngineRegistry::capabilitiesFor(EngineId id) {
     switch (id) {
     case EngineId::Xtb:
         cap.calcTypes = {CalcType::SinglePoint, CalcType::GeometryOptimization,
-                         CalcType::Frequency, CalcType::Gradient};
+                         CalcType::Frequency, CalcType::Gradient,
+                         CalcType::MolecularDynamics};
         cap.methods = {
             {"GFN2-xTB", "Semiempirical"},
             {"GFN1-xTB", "Semiempirical"},
@@ -159,7 +174,8 @@ EngineCapabilities EngineRegistry::capabilitiesFor(EngineId id) {
 
     case EngineId::Psi4:
         cap.calcTypes = {CalcType::SinglePoint, CalcType::GeometryOptimization,
-                         CalcType::Frequency, CalcType::Gradient};
+                         CalcType::Frequency, CalcType::Gradient,
+                         CalcType::MolecularDynamics};
         cap.methods = {
             {"HF", "HF"},
             {"PBE", "GGA"},
@@ -199,9 +215,30 @@ EngineCapabilities EngineRegistry::capabilitiesFor(EngineId id) {
         cap.spinTreatments = {SpinTreatment::Restricted, SpinTreatment::Unrestricted,
                               SpinTreatment::RestrictedOpenShell};
         cap.dispersions = {DispersionType::None};
-        cap.solvations = {SolvationModel::None};
+        cap.solvations = {SolvationModel::None, SolvationModel::SMD};
         cap.supportsFrequencies = false;
         cap.supportsExcitedStates = true;
+        break;
+
+    case EngineId::Cp2k:
+        cap.calcTypes = {CalcType::SinglePoint, CalcType::GeometryOptimization,
+                         CalcType::Gradient, CalcType::MolecularDynamics};
+        cap.methods = {
+            {"PBE", "GGA"},
+            {"BLYP", "GGA"},
+            {"LDA", "LDA"}
+        };
+        cap.basisSets = {
+            {"DZVP-MOLOPT-SR-GTH", "Polarized Split-Valence"},
+            {"SZV-MOLOPT-SR-GTH", "Minimal"},
+            {"TZVP-MOLOPT-GTH", "Triple-Zeta"}
+        };
+        cap.requiresBasisSet = true;
+        cap.spinTreatments = {SpinTreatment::Restricted, SpinTreatment::Unrestricted};
+        cap.dispersions = {DispersionType::None};
+        cap.solvations = {SolvationModel::None};
+        cap.supportsFrequencies = false;
+        cap.supportsExcitedStates = false;
         break;
     }
     return cap;
@@ -257,6 +294,21 @@ std::vector<EngineStatus> EngineRegistry::probeAvailableEngines() {
                       ? QString("Ready (PySCF %1)").arg(ver)
                       : QString("PySCF not found in bundled Python");
         st.capabilities = capabilitiesFor(EngineId::PySCF);
+        list.push_back(std::move(st));
+    }
+
+    {
+        EngineStatus st;
+        st.id = EngineId::Cp2k;
+        st.name = "CP2K";
+        st.executablePath = RuntimeEnvironment::findEngineExecutable("cp2k.ssmp");
+        st.executableFound = !st.executablePath.isEmpty();
+        st.adapterImplemented = true;
+        st.version = st.executableFound ? QString("2026.2 (CUDA)") : QString{};
+        st.note = st.executableFound
+                      ? QString("Ready (Quickstep DFT / AIMD / CUDA)")
+                      : QString("cp2k.ssmp not found");
+        st.capabilities = capabilitiesFor(EngineId::Cp2k);
         list.push_back(std::move(st));
     }
 

@@ -5,6 +5,7 @@
 #include <QMetaType>
 #include <QString>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace rho::engines {
@@ -25,12 +26,14 @@ struct CalculationResult {
 
     QString engineName;
     QString engineVersion;
+    QString executionDevice;
     double elapsedSeconds = 0.0;
 
     std::optional<double> totalEnergyHartree;
     std::vector<double> scfEnergiesHartree;
     std::vector<double> optEnergiesHartree;
     std::vector<double> optGradNorms;
+    std::vector<std::pair<double, double>> mdRmsdCurve;
     std::optional<Molecule> optimizedMolecule;
     QString pointGroup;
 
@@ -60,6 +63,9 @@ struct CalculationResult {
     QString homoCubeText;
     QString lumoCubeText;
     QString densityCubeText;
+    QString nciRdgCubeText;
+    QString nciSignCubeText;
+    std::vector<std::pair<double, double>> nciScatter;
 
     QString rawInput;
     QString rawOutput;

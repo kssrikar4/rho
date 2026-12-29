@@ -69,6 +69,7 @@ QString buildPsi4Script(const Molecule& mol, const CalculationSpec& spec) {
         calcCall = QString("grad, wfn = psi4.gradient('%1', return_wfn=True)\nenergy = wfn.energy()").arg(mStr);
         break;
     case CalcType::ExcitedStates:
+    case CalcType::MolecularDynamics:
         calcCall = QString("energy, wfn = psi4.energy('%1', return_wfn=True)").arg(mStr);
         break;
     }
