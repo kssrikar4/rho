@@ -23,6 +23,7 @@ private slots:
     void onFilterChanged(const QString& text);
     void onSelectionChanged();
     void onCompareSelected();
+    void onComputeInteractionEnergy();
 
 private:
     void populateTable(const QString& filter);
