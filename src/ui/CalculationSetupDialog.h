@@ -71,6 +71,10 @@ private:
     QSpinBox* m_nStatesSpin = nullptr;
     QCheckBox* m_tripletCheck = nullptr;
     QCheckBox* m_cubeCheck = nullptr;
+    QDoubleSpinBox* m_mdTimePsSpin = nullptr;
+    QDoubleSpinBox* m_mdStepFsSpin = nullptr;
+    QDoubleSpinBox* m_mdTempSpin = nullptr;
+    QComboBox* m_gpuCombo = nullptr;
     QSpinBox* m_threadsSpin = nullptr;
     QSpinBox* m_memorySpin = nullptr;
 

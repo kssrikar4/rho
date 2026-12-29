@@ -33,7 +33,8 @@ signals:
     void animateModeRequested(const std::vector<rho::Vec3>& displacements, double amplitude);
     void stopAnimationRequested();
     void isosurfaceRequested(const rho::viz::SurfaceMesh& posMesh,
-                             const rho::viz::SurfaceMesh& negMesh);
+                             const rho::viz::SurfaceMesh& negMesh,
+                             const rho::viz::SurfaceMesh& midMesh);
     void clearIsosurfaceRequested();
 
 private slots:
@@ -42,9 +43,11 @@ private slots:
     void onFrequencyScaleChanged();
     void onAnimateModeClicked();
     void onSurfaceSelectionChanged();
+    void onMoPlotModeChanged();
 
 private:
     void refreshFrequenciesTable();
+    void refreshMoPlot();
 
     engines::CalculationResult m_lastResult;
     engines::CalculationSpec m_lastSpec;
@@ -53,6 +56,7 @@ private:
     QTabWidget* m_tabs = nullptr;
     QLabel* m_summaryLabel = nullptr;
     QTableWidget* m_orbitalTable = nullptr;
+    QComboBox* m_moPlotModeCombo = nullptr;
     SpectrumPlotWidget* m_moPlot = nullptr;
     QComboBox* m_surfaceCombo = nullptr;
     QDoubleSpinBox* m_isoSpin = nullptr;
@@ -65,6 +69,8 @@ private:
     SpectrumPlotWidget* m_optPlot = nullptr;
     QTableWidget* m_excitedTable = nullptr;
     SpectrumPlotWidget* m_uvPlot = nullptr;
+    SpectrumPlotWidget* m_nciPlot = nullptr;
+    SpectrumPlotWidget* m_mdPlot = nullptr;
     QPlainTextEdit* m_rawOutput = nullptr;
 };
 

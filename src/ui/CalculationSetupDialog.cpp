@@ -1,4 +1,5 @@
 #include "ui/CalculationSetupDialog.h"
+#include "core/RuntimeEnvironment.h"
 #include "engines/CalculationManager.h"
 
 #include <QCheckBox>
@@ -120,6 +121,48 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
     m_cubeCheck = new QCheckBox("Generate HOMO/LUMO & Density Cubes", m_expertBox);
     m_cubeCheck->setChecked(true);
 
+    m_mdTimePsSpin = new QDoubleSpinBox(m_expertBox);
+    m_mdTimePsSpin->setRange(0.05, 100.0);
+    m_mdTimePsSpin->setSingleStep(0.1);
+    m_mdTimePsSpin->setDecimals(2);
+    m_mdTimePsSpin->setValue(0.20);
+    m_mdTimePsSpin->setSuffix(" ps");
+
+    m_mdStepFsSpin = new QDoubleSpinBox(m_expertBox);
+    m_mdStepFsSpin->setRange(0.1, 5.0);
+    m_mdStepFsSpin->setSingleStep(0.1);
+    m_mdStepFsSpin->setDecimals(1);
+    m_mdStepFsSpin->setValue(1.0);
+    m_mdStepFsSpin->setSuffix(" fs");
+
+    m_mdTempSpin = new QDoubleSpinBox(m_expertBox);
+    m_mdTempSpin->setRange(10.0, 2000.0);
+    m_mdTempSpin->setSingleStep(50.0);
+    m_mdTempSpin->setDecimals(1);
+    m_mdTempSpin->setValue(300.0);
+    m_mdTempSpin->setSuffix(" K");
+
+    m_gpuCombo = new QComboBox(m_expertBox);
+    const auto gpuCaps = RuntimeEnvironment::detectGpuCapabilities();
+    m_gpuCombo->addItem("Auto (Detected)", static_cast<int>(engines::GpuBackend::Auto));
+    m_gpuCombo->addItem("CPU Only", static_cast<int>(engines::GpuBackend::CpuOnly));
+    if (gpuCaps.hasCuda) {
+        const QString lbl = gpuCaps.cudaSm.isEmpty()
+                                ? QString("CUDA (%1)").arg(gpuCaps.cudaName)
+                                : QString("CUDA (%1, %2)").arg(gpuCaps.cudaName, gpuCaps.cudaSm);
+        m_gpuCombo->addItem(lbl, static_cast<int>(engines::GpuBackend::Cuda));
+    }
+    if (gpuCaps.hasOpenCL) {
+        m_gpuCombo->addItem(QString("OpenCL (%1)").arg(gpuCaps.openclSummary),
+                            static_cast<int>(engines::GpuBackend::OpenCL));
+    }
+    if (gpuCaps.hasHip) {
+        m_gpuCombo->addItem("HIP / ROCm (AMD)", static_cast<int>(engines::GpuBackend::Hip));
+    }
+    if (gpuCaps.hasSycl) {
+        m_gpuCombo->addItem("SYCL (Intel oneAPI)", static_cast<int>(engines::GpuBackend::Sycl));
+    }
+
     m_threadsSpin = new QSpinBox(m_expertBox);
     m_threadsSpin->setRange(1, 256);
     m_threadsSpin->setValue(std::max(1, QThread::idealThreadCount()));
@@ -141,6 +184,10 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
     expForm->addRow("Excited States:", m_nStatesSpin);
     expForm->addRow("State Spin:", m_tripletCheck);
     expForm->addRow("3D Volumetric:", m_cubeCheck);
+    expForm->addRow("MD Duration:", m_mdTimePsSpin);
+    expForm->addRow("MD Time Step:", m_mdStepFsSpin);
+    expForm->addRow("MD Temperature:", m_mdTempSpin);
+    expForm->addRow("GPU Acceleration:", m_gpuCombo);
     expForm->addRow("CPU Threads:", m_threadsSpin);
     expForm->addRow("Memory:", m_memorySpin);
     m_expertBox->setVisible(false);
@@ -216,6 +263,14 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
             &CalculationSetupDialog::onSpecFieldChanged);
     connect(m_tripletCheck, &QCheckBox::toggled, this, &CalculationSetupDialog::onSpecFieldChanged);
     connect(m_cubeCheck, &QCheckBox::toggled, this, &CalculationSetupDialog::onSpecFieldChanged);
+    connect(m_mdTimePsSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            &CalculationSetupDialog::onSpecFieldChanged);
+    connect(m_mdStepFsSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            &CalculationSetupDialog::onSpecFieldChanged);
+    connect(m_mdTempSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            &CalculationSetupDialog::onSpecFieldChanged);
+    connect(m_gpuCombo, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            &CalculationSetupDialog::onSpecFieldChanged);
     connect(m_threadsSpin, qOverload<int>(&QSpinBox::valueChanged), this,
             &CalculationSetupDialog::onSpecFieldChanged);
     connect(m_memorySpin, qOverload<int>(&QSpinBox::valueChanged), this,
@@ -224,7 +279,7 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
     m_updating = true;
     for (auto ct : {engines::CalcType::SinglePoint, engines::CalcType::GeometryOptimization,
                     engines::CalcType::Frequency, engines::CalcType::Gradient,
-                    engines::CalcType::ExcitedStates}) {
+                    engines::CalcType::ExcitedStates, engines::CalcType::MolecularDynamics}) {
         m_calcTypeCombo->addItem(engines::calcTypeToString(ct), static_cast<int>(ct));
     }
     m_updating = false;
@@ -245,6 +300,18 @@ engines::EngineId CalculationSetupDialog::preferredEngineFor(engines::CalcType c
     case engines::CalcType::Frequency:
         best = engines::EngineId::Xtb;
         break;
+    case engines::CalcType::MolecularDynamics: {
+        best = engines::EngineId::Xtb;
+        if (RuntimeEnvironment::detectGpuCapabilities().hasCuda) {
+            for (const auto& st : m_engines) {
+                if (st.id == engines::EngineId::Cp2k && st.executableFound) {
+                    best = engines::EngineId::Cp2k;
+                    break;
+                }
+            }
+        }
+        break;
+    }
     }
     for (const auto& st : m_engines) {
         if (st.id == best && st.executableFound) return best;
@@ -321,7 +388,13 @@ void CalculationSetupDialog::updateRowVisibility() {
     m_expForm->setRowVisible(m_excitedMethodCombo, isExcited);
     m_expForm->setRowVisible(m_nStatesSpin, isExcited);
     m_expForm->setRowVisible(m_tripletCheck, isExcited);
+    const bool isMd = static_cast<engines::CalcType>(m_calcTypeCombo->currentData().toInt()) ==
+                      engines::CalcType::MolecularDynamics;
     m_expForm->setRowVisible(m_cubeCheck, id == engines::EngineId::PySCF);
+    m_expForm->setRowVisible(m_gpuCombo, m_expertCheck->isChecked() && (id == engines::EngineId::Cp2k || id == engines::EngineId::PySCF));
+    m_expForm->setRowVisible(m_mdTimePsSpin, isMd);
+    m_expForm->setRowVisible(m_mdStepFsSpin, isMd);
+    m_expForm->setRowVisible(m_mdTempSpin, isMd);
 }
 
 void CalculationSetupDialog::populateForEngine(engines::EngineId id) {
@@ -411,6 +484,10 @@ engines::CalculationSpec CalculationSetupDialog::calculationSpec() const {
     spec.nExcitedStates = m_nStatesSpin->value();
     spec.excitedTriplets = m_tripletCheck->isChecked();
     spec.generateCubeFiles = m_cubeCheck->isChecked();
+    spec.mdTimePs = m_mdTimePsSpin->value();
+    spec.mdTimeStepFs = m_mdStepFsSpin->value();
+    spec.mdTempK = m_mdTempSpin->value();
+    spec.gpuBackend = static_cast<engines::GpuBackend>(m_gpuCombo->currentData().toInt());
     spec.threads = m_threadsSpin->value();
     spec.memoryMb = m_memorySpin->value();
     if (m_userEditedInput) {

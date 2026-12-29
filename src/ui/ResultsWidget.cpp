@@ -48,15 +48,19 @@ ResultsWidget::ResultsWidget(QWidget* parent) : QWidget(parent) {
     auto* surfRow = new QHBoxLayout();
     surfRow->addWidget(new QLabel("3D Surface:", orbTab));
     m_surfaceCombo = new QComboBox(orbTab);
-    m_surfaceCombo->addItems({"None", "HOMO", "LUMO", "Electron Density"});
+    m_surfaceCombo->addItems({"None", "HOMO", "LUMO", "Electron Density", "NCI (RDG)"});
     surfRow->addWidget(m_surfaceCombo);
     surfRow->addWidget(new QLabel("Isovalue:", orbTab));
     m_isoSpin = new QDoubleSpinBox(orbTab);
-    m_isoSpin->setRange(0.001, 0.5);
+    m_isoSpin->setRange(0.001, 2.0);
     m_isoSpin->setSingleStep(0.005);
     m_isoSpin->setDecimals(3);
     m_isoSpin->setValue(0.020);
     surfRow->addWidget(m_isoSpin);
+    surfRow->addWidget(new QLabel("Plot:", orbTab));
+    m_moPlotModeCombo = new QComboBox(orbTab);
+    m_moPlotModeCombo->addItems({"MO Energy Levels", "Total DOS (TDOS)"});
+    surfRow->addWidget(m_moPlotModeCombo);
     orbLay->addLayout(surfRow);
 
     m_orbitalTable = new QTableWidget(orbTab);
@@ -126,7 +130,12 @@ ResultsWidget::ResultsWidget(QWidget* parent) : QWidget(parent) {
     exLay->addWidget(m_uvPlot, 1);
     m_tabs->addTab(exTab, "Excited States");
 
-    // Tab 6: Raw Output
+    m_nciPlot = new SpectrumPlotWidget(this);
+    m_tabs->addTab(m_nciPlot, "NCI (RDG)");
+
+    m_mdPlot = new SpectrumPlotWidget(this);
+    m_tabs->addTab(m_mdPlot, "MD / RMSD");
+
     m_rawOutput = new QPlainTextEdit(this);
     m_rawOutput->setReadOnly(true);
     m_rawOutput->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -143,6 +152,8 @@ ResultsWidget::ResultsWidget(QWidget* parent) : QWidget(parent) {
             &ResultsWidget::onSurfaceSelectionChanged);
     connect(m_isoSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             &ResultsWidget::onSurfaceSelectionChanged);
+    connect(m_moPlotModeCombo, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            &ResultsWidget::onMoPlotModeChanged);
 }
 
 void ResultsWidget::clear() {
@@ -154,6 +165,8 @@ void ResultsWidget::clear() {
     m_irPlot->clear();
     m_excitedTable->setRowCount(0);
     m_uvPlot->clear();
+    m_nciPlot->clear();
+    m_mdPlot->clear();
     m_rawOutput->clear();
 }
 
@@ -168,6 +181,9 @@ void ResultsWidget::setResult(const engines::CalculationResult& res,
     summary += QString("<b>Engine:</b> %1 %2 | <b>Elapsed:</b> %3 s<br>")
                    .arg(res.engineName, res.engineVersion)
                    .arg(res.elapsedSeconds, 0, 'f', 2);
+    if (!res.executionDevice.isEmpty()) {
+        summary += QString("<b>Execution Device:</b> %1<br>").arg(res.executionDevice.toHtmlEscaped());
+    }
     summary += QString("<b>Method:</b> %1 | <b>Basis:</b> %2<br><br>")
                    .arg(spec.method, spec.basisSet.isEmpty() ? "N/A" : spec.basisSet);
 
@@ -203,14 +219,11 @@ void ResultsWidget::setResult(const engines::CalculationResult& res,
 
     m_summaryLabel->setText(summary);
 
-    // Orbitals
-    std::vector<double> moEv;
-    moEv.reserve(res.orbitalEnergiesHartree.size());
+    // Orbitals & DOS
     m_orbitalTable->setRowCount(static_cast<int>(res.orbitalEnergiesHartree.size()));
     for (int i = 0; i < static_cast<int>(res.orbitalEnergiesHartree.size()); ++i) {
         const double eh = res.orbitalEnergiesHartree[static_cast<size_t>(i)];
         const double ev = Units::hartreeToEv(eh);
-        moEv.push_back(ev);
         QString lbl = "MO";
         if (i == res.homoIndex) lbl = "HOMO";
         else if (i == res.lumoIndex) lbl = "LUMO";
@@ -222,7 +235,7 @@ void ResultsWidget::setResult(const engines::CalculationResult& res,
         m_orbitalTable->setItem(i, 2, new QTableWidgetItem(QString::number(eh, 'f', 6)));
         m_orbitalTable->setItem(i, 3, new QTableWidgetItem(QString::number(ev, 'f', 4)));
     }
-    m_moPlot->setOrbitalLevels(moEv, res.homoIndex, res.lumoIndex);
+    refreshMoPlot();
 
     // Charges
     const size_t nChg = std::max(res.mullikenCharges.size(), res.lowdinCharges.size());
@@ -275,6 +288,20 @@ void ResultsWidget::setResult(const engines::CalculationResult& res,
     m_uvPlot->setData("UV-Vis Absorption Spectrum", "Wavelength (nm)", "Oscillator Strength",
                       uvSticks, 0.0, 0.0, 12.0, false);
 
+    if (!res.nciScatter.empty()) {
+        m_nciPlot->setScatterData("Non-Covalent Interaction (NCI / RDG)", "sign(λ₂)ρ (a.u.)", "RDG",
+                                  res.nciScatter, -0.06, 0.06, 1.2);
+    } else {
+        m_nciPlot->clear();
+    }
+
+    if (!res.mdRmsdCurve.empty()) {
+        m_mdPlot->setData("Molecular Dynamics RMSD", "Time (fs)", "RMSD (Å)",
+                          res.mdRmsdCurve, 0.0, 0.0, 0.1, false);
+    } else {
+        m_mdPlot->clear();
+    }
+
     m_rawOutput->setPlainText(res.rawOutput);
 }
 
@@ -313,6 +340,8 @@ void ResultsWidget::onSavePlot() {
     else if (tabName.contains("Vibrations")) activePlot = m_irPlot;
     else if (tabName.contains("Opt")) activePlot = m_optPlot;
     else if (tabName.contains("Excited")) activePlot = m_uvPlot;
+    else if (tabName.contains("NCI")) activePlot = m_nciPlot;
+    else if (tabName.contains("MD")) activePlot = m_mdPlot;
 
     if (!activePlot) {
         QMessageBox::information(this, "Save Plot",
@@ -390,11 +419,66 @@ void ResultsWidget::onAnimateModeClicked() {
     emit animateModeRequested(m_lastResult.normalModes[static_cast<size_t>(row)], m_ampSpin->value());
 }
 
+void ResultsWidget::onMoPlotModeChanged() {
+    refreshMoPlot();
+}
+
+void ResultsWidget::refreshMoPlot() {
+    std::vector<double> moEv;
+    moEv.reserve(m_lastResult.orbitalEnergiesHartree.size());
+    for (double eh : m_lastResult.orbitalEnergiesHartree) {
+        moEv.push_back(Units::hartreeToEv(eh));
+    }
+    if (!m_moPlotModeCombo || m_moPlotModeCombo->currentIndex() == 0) {
+        m_moPlot->setOrbitalLevels(moEv, m_lastResult.homoIndex, m_lastResult.lumoIndex);
+        return;
+    }
+    if (moEv.empty()) {
+        m_moPlot->clear();
+        return;
+    }
+    std::vector<std::pair<double, double>> dosSticks;
+    dosSticks.reserve(moEv.size());
+    double minEv = moEv.front();
+    double maxEv = moEv.front();
+    for (double e : moEv) {
+        dosSticks.emplace_back(e, 1.0);
+        minEv = std::min(minEv, e);
+        maxEv = std::max(maxEv, e);
+    }
+    m_moPlot->setData("Total Density of States (TDOS)", "Energy (eV)", "DOS (states/eV)",
+                      dosSticks, minEv - 2.0, maxEv + 2.0, 0.5, false);
+}
+
 void ResultsWidget::onSurfaceSelectionChanged() {
     const int idx = m_surfaceCombo->currentIndex();
     if (idx <= 0) {
         emit clearIsosurfaceRequested();
         return;
+    }
+    if (idx == 4) {
+        if (m_isoSpin->value() < 0.1) {
+            m_isoSpin->blockSignals(true);
+            m_isoSpin->setValue(0.500);
+            m_isoSpin->blockSignals(false);
+        }
+        if (m_lastResult.nciRdgCubeText.trimmed().isEmpty() ||
+            m_lastResult.nciSignCubeText.trimmed().isEmpty()) {
+            emit clearIsosurfaceRequested();
+            return;
+        }
+        const auto rdgGrid = viz::parseGaussianCube(m_lastResult.nciRdgCubeText);
+        const auto signGrid = viz::parseGaussianCube(m_lastResult.nciSignCubeText);
+        viz::SurfaceMesh attrMesh, vdwMesh, repMesh;
+        viz::extractNciIsosurfaces(rdgGrid, signGrid, static_cast<float>(m_isoSpin->value()),
+                                   attrMesh, vdwMesh, repMesh);
+        emit isosurfaceRequested(attrMesh, repMesh, vdwMesh);
+        return;
+    }
+    if (m_isoSpin->value() > 0.25) {
+        m_isoSpin->blockSignals(true);
+        m_isoSpin->setValue(0.020);
+        m_isoSpin->blockSignals(false);
     }
     QString cubeText;
     bool twoPhase = true;
@@ -410,7 +494,7 @@ void ResultsWidget::onSurfaceSelectionChanged() {
     const float iso = static_cast<float>(m_isoSpin->value());
     const auto posMesh = viz::extractIsosurface(grid, iso);
     const auto negMesh = twoPhase ? viz::extractIsosurface(grid, -iso) : viz::SurfaceMesh{};
-    emit isosurfaceRequested(posMesh, negMesh);
+    emit isosurfaceRequested(posMesh, negMesh, {});
 }
 
 } // namespace rho::ui
