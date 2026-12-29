@@ -94,10 +94,14 @@ QString RuntimeEnvironment::findEngineExecutable(const QString& name) {
     if (name == "cp2k.ssmp" || name == "cp2k") {
         const QString envCp2k = qEnvironmentVariable("RHO_CP2K_BIN");
         if (!envCp2k.isEmpty() && QFileInfo::exists(envCp2k)) return envCp2k;
+        const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
         const QString appDir = QCoreApplication::instance()
                                    ? QCoreApplication::applicationDirPath()
                                    : QDir::currentPath();
-        for (const QString& cand : {appDir + "/../../engines_build/cp2k_build/bin/cp2k.ssmp",
+        for (const QString& cand : {dataDir + "/rho/engines/cp2k/bin/cp2k.ssmp",
+                                    dataDir + "/rho/engines/cp2k/bin/cp2k.psmp",
+                                    dataDir + "/rho/engines/cp2k/bin/cp2k",
+                                    appDir + "/../../engines_build/cp2k_build/bin/cp2k.ssmp",
                                     QString("/home/igris/ρ/engines_build/cp2k_build/bin/cp2k.ssmp")}) {
             if (QFileInfo::exists(cand)) return QFileInfo(cand).canonicalFilePath();
         }
