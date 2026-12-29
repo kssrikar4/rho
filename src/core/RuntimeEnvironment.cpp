@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QProcess>
 #include <QStandardPaths>
 
 namespace rho {
@@ -90,6 +91,17 @@ QString RuntimeEnvironment::findEngineExecutable(const QString& name) {
         if (QFileInfo::exists(unixExe)) return unixExe;
 #endif
     }
+    if (name == "cp2k.ssmp" || name == "cp2k") {
+        const QString envCp2k = qEnvironmentVariable("RHO_CP2K_BIN");
+        if (!envCp2k.isEmpty() && QFileInfo::exists(envCp2k)) return envCp2k;
+        const QString appDir = QCoreApplication::instance()
+                                   ? QCoreApplication::applicationDirPath()
+                                   : QDir::currentPath();
+        for (const QString& cand : {appDir + "/../../engines_build/cp2k_build/bin/cp2k.ssmp",
+                                    QString("/home/igris/ρ/engines_build/cp2k_build/bin/cp2k.ssmp")}) {
+            if (QFileInfo::exists(cand)) return QFileInfo(cand).canonicalFilePath();
+        }
+    }
     return QStandardPaths::findExecutable(name);
 }
 
@@ -151,6 +163,47 @@ QProcessEnvironment RuntimeEnvironment::isolatedEnvironment(int threads, const Q
         env.insert("TMPDIR", scratchDir);
     }
     return env;
+}
+
+GpuCapabilities RuntimeEnvironment::detectGpuCapabilities() {
+    GpuCapabilities caps;
+    if (const QString nvsmi = QStandardPaths::findExecutable("nvidia-smi"); !nvsmi.isEmpty()) {
+        QProcess p;
+        p.start(nvsmi, {"--query-gpu=name,compute_cap", "--format=csv,noheader"});
+        if (p.waitForFinished(3000) && p.exitCode() == 0) {
+            const QString out = QString::fromUtf8(p.readAllStandardOutput()).trimmed();
+            const QString firstLine = out.split('\n').value(0).trimmed();
+            const QStringList parts = firstLine.split(',');
+            if (!parts.isEmpty() && !parts[0].trimmed().isEmpty()) {
+                caps.hasCuda = true;
+                caps.cudaName = parts[0].trimmed();
+                if (parts.size() >= 2) {
+                    QString cc = parts[1].trimmed();
+                    cc.remove('.');
+                    if (!cc.isEmpty()) caps.cudaSm = "sm_" + cc;
+                }
+            }
+        }
+    }
+    if (const QString clinfo = QStandardPaths::findExecutable("clinfo"); !clinfo.isEmpty()) {
+        QProcess p;
+        p.start(clinfo, {"-l"});
+        if (p.waitForFinished(3000) && p.exitCode() == 0) {
+            const QString out = QString::fromUtf8(p.readAllStandardOutput()).trimmed();
+            QStringList devs;
+            for (const auto& line : out.split('\n')) {
+                const QString t = line.trimmed();
+                if (t.contains("Device #")) devs << t.section(':', 1).trimmed();
+            }
+            if (!devs.isEmpty()) {
+                caps.hasOpenCL = true;
+                caps.openclSummary = devs.join(", ");
+            }
+        }
+    }
+    caps.hasHip = !QStandardPaths::findExecutable("rocm-smi").isEmpty();
+    caps.hasSycl = !QStandardPaths::findExecutable("sycl-ls").isEmpty();
+    return caps;
 }
 
 } // namespace rho
