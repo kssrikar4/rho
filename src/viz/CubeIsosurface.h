@@ -28,5 +28,7 @@ struct SurfaceMesh {
 
 CubeGrid parseGaussianCube(const QString& cubeText);
 SurfaceMesh extractIsosurface(const CubeGrid& grid, float isovalue);
+void extractNciIsosurfaces(const CubeGrid& rdgGrid, const CubeGrid& signGrid, float rdgIso,
+                           SurfaceMesh& attractiveOut, SurfaceMesh& vdwOut, SurfaceMesh& repulsiveOut);
 
 } // namespace rho::viz

@@ -162,4 +162,58 @@ SurfaceMesh extractIsosurface(const CubeGrid& grid, float isovalue) {
     return mesh;
 }
 
+void extractNciIsosurfaces(const CubeGrid& rdgGrid, const CubeGrid& signGrid, float rdgIso,
+                           SurfaceMesh& attractiveOut, SurfaceMesh& vdwOut, SurfaceMesh& repulsiveOut) {
+    attractiveOut.vertices.clear();
+    vdwOut.vertices.clear();
+    repulsiveOut.vertices.clear();
+    if (!rdgGrid.valid || !signGrid.valid) return;
+    if (rdgGrid.nx != signGrid.nx || rdgGrid.ny != signGrid.ny || rdgGrid.nz != signGrid.nz) return;
+
+    static constexpr int kTets[6][4] = {
+        {0, 5, 1, 6}, {0, 1, 2, 6}, {0, 2, 3, 6},
+        {0, 3, 7, 6}, {0, 7, 4, 6}, {0, 4, 5, 6}
+    };
+    static constexpr int kOff[8][3] = {
+        {0,0,0}, {1,0,0}, {1,1,0}, {0,1,0},
+        {0,0,1}, {1,0,1}, {1,1,1}, {0,1,1}
+    };
+
+    for (int ix = 0; ix < rdgGrid.nx - 1; ++ix) {
+        for (int iy = 0; iy < rdgGrid.ny - 1; ++iy) {
+            for (int iz = 0; iz < rdgGrid.nz - 1; ++iz) {
+                QVector3D cp[8];
+                float cv[8];
+                bool hasAbove = false, hasBelow = false;
+                for (int c = 0; c < 8; ++c) {
+                    const int cx = ix + kOff[c][0];
+                    const int cy = iy + kOff[c][1];
+                    const int cz = iz + kOff[c][2];
+                    cp[c] = rdgGrid.pos(cx, cy, cz);
+                    cv[c] = rdgGrid.at(cx, cy, cz);
+                    if (cv[c] >= rdgIso) hasAbove = true;
+                    else hasBelow = true;
+                }
+                if (!hasAbove || !hasBelow) continue;
+
+                const float s = signGrid.at(ix, iy, iz);
+                if (std::abs(s) > 0.1f) continue;
+                SurfaceMesh* targetMesh = &vdwOut;
+                if (s < -0.01f) targetMesh = &attractiveOut;
+                else if (s > 0.01f) targetMesh = &repulsiveOut;
+
+                for (int t = 0; t < 6; ++t) {
+                    QVector3D tp[4];
+                    float tv[4];
+                    for (int k = 0; k < 4; ++k) {
+                        tp[k] = cp[kTets[t][k]];
+                        tv[k] = cv[kTets[t][k]];
+                    }
+                    marchTetrahedron(targetMesh->vertices, tp, tv, rdgIso);
+                }
+            }
+        }
+    }
+}
+
 } // namespace rho::viz

@@ -179,9 +179,11 @@ void MoleculeGLWidget::stopModeAnimation() {
     update();
 }
 
-void MoleculeGLWidget::setIsosurfaces(const SurfaceMesh& posMesh, const SurfaceMesh& negMesh) {
+void MoleculeGLWidget::setIsosurfaces(const SurfaceMesh& posMesh, const SurfaceMesh& negMesh,
+                                      const SurfaceMesh& midMesh) {
     m_pendingPosMesh = posMesh;
     m_pendingNegMesh = negMesh;
+    m_pendingMidMesh = midMesh;
     m_isoDirty = true;
     update();
 }
@@ -189,6 +191,7 @@ void MoleculeGLWidget::setIsosurfaces(const SurfaceMesh& posMesh, const SurfaceM
 void MoleculeGLWidget::clearIsosurfaces() {
     m_pendingPosMesh.vertices.clear();
     m_pendingNegMesh.vertices.clear();
+    m_pendingMidMesh.vertices.clear();
     m_isoDirty = true;
     update();
 }
@@ -510,10 +513,11 @@ void MoleculeGLWidget::paintGL() {
         if (m_isoDirty) {
             uploadSurfaceMesh(m_pendingPosMesh, m_isoPosVao, m_isoPosVbo, m_isoPosVertCount);
             uploadSurfaceMesh(m_pendingNegMesh, m_isoNegVao, m_isoNegVbo, m_isoNegVertCount);
+            uploadSurfaceMesh(m_pendingMidMesh, m_isoMidVao, m_isoMidVbo, m_isoMidVertCount);
             m_isoDirty = false;
         }
 
-        if (m_isoPosVertCount > 0 || m_isoNegVertCount > 0) {
+        if (m_isoPosVertCount > 0 || m_isoNegVertCount > 0 || m_isoMidVertCount > 0) {
             QMatrix4x4 ident;
             m_program.setUniformValue("uModel", ident);
             m_program.setUniformValue("uAlpha", 0.55f);
@@ -528,6 +532,12 @@ void MoleculeGLWidget::paintGL() {
                 m_isoNegVao.bind();
                 glDrawArrays(GL_TRIANGLES, 0, m_isoNegVertCount);
                 m_isoNegVao.release();
+            }
+            if (m_isoMidVertCount > 0) {
+                m_program.setUniformValue("uColor", QVector3D(0.20f, 0.82f, 0.35f));
+                m_isoMidVao.bind();
+                glDrawArrays(GL_TRIANGLES, 0, m_isoMidVertCount);
+                m_isoMidVao.release();
             }
         }
 

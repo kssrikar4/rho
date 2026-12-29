@@ -66,7 +66,8 @@ public:
     void startModeAnimation(const std::vector<Vec3>& displacements, double amplitude = 0.35);
     void stopModeAnimation();
 
-    void setIsosurfaces(const SurfaceMesh& posMesh, const SurfaceMesh& negMesh);
+    void setIsosurfaces(const SurfaceMesh& posMesh, const SurfaceMesh& negMesh,
+                        const SurfaceMesh& midMesh = {});
     void clearIsosurfaces();
 
 signals:
@@ -154,8 +155,12 @@ private:
     QOpenGLVertexArrayObject m_isoNegVao;
     QOpenGLBuffer m_isoNegVbo{QOpenGLBuffer::VertexBuffer};
     int m_isoNegVertCount = 0;
+    QOpenGLVertexArrayObject m_isoMidVao;
+    QOpenGLBuffer m_isoMidVbo{QOpenGLBuffer::VertexBuffer};
+    int m_isoMidVertCount = 0;
     SurfaceMesh m_pendingPosMesh;
     SurfaceMesh m_pendingNegMesh;
+    SurfaceMesh m_pendingMidMesh;
     bool m_isoDirty = false;
 };
 
