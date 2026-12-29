@@ -57,6 +57,7 @@ add_library(rho_core STATIC
     src/engines/XtbAdapter.cpp
     src/engines/Psi4Adapter.cpp
     src/engines/PyscfAdapter.cpp
+    src/engines/Cp2kAdapter.cpp
     src/engines/CalculationManager.cpp
 )
 
