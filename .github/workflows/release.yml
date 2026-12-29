@@ -14,6 +14,7 @@ on:
         options:
           - all
           - linux
+          - linux-gpu
           - windows
           - macos
           - publish_only
@@ -175,7 +176,6 @@ jobs:
           cp build/rho rho.app/Contents/MacOS/rho
           cp -r rho_worker rho.app/Contents/Resources/
           cp logo.png rho.app/Contents/Resources/
-          # Deploy Qt frameworks BEFORE copying runtime/ so macdeployqt6 doesn't scan 50k conda files
           macdeployqt6 rho.app
           mv runtime rho.app/Contents/Resources/
           hdiutil create -volname "rho" -srcfolder rho.app -ov -format UDZO rho-2026.1.1-macos.dmg
@@ -192,9 +192,41 @@ jobs:
           name: macos-installer
           path: rho-2026.1.1-macos.dmg
 
+  build-linux-gpu:
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all' || github.event.inputs.target == 'linux-gpu'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt6 & build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ qt6-base-dev libqt6opengl6-dev libsqlite3-dev libgl-dev
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          micromamba-version: '2.0.5-0'
+      - name: Create & prune GPU runtime
+        shell: bash -el {0}
+        run: |
+          micromamba create -p ./runtime -y -f environment.yml
+          ./runtime/bin/pip install --no-cache-dir "cupy-cuda12x" "gpu4pyscf-cuda12x"
+          ./runtime/bin/python3 -c "import psi4, pyscf, gpu4pyscf, rdkit, openbabel; print('Linux GPU runtime OK')"
+          rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man runtime/share/cmake runtime/share/gtk-doc
+          find runtime -name "*.a" -delete
+          find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
+      - name: Build & Package GPU archive
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j $(nproc)
+          cd build
+          cpack -G TGZ -D CPACK_PACKAGE_FILE_NAME=rho-2026.1.1-linux-x86_64-gpu
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-gpu-installer
+          path: build/rho-2026.1.1-linux-x86_64-gpu.tar.gz
+
   publish:
-    needs: [build-linux, build-windows, build-macos]
-    if: always() && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish_tag != '')) && (github.event.inputs.target == 'publish_only' || needs.build-linux.result == 'success' || needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
+    needs: [build-linux, build-linux-gpu, build-windows, build-macos]
+    if: always() && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish_tag != '')) && (github.event.inputs.target == 'publish_only' || needs.build-linux.result == 'success' || needs.build-linux-gpu.result == 'success' || needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
