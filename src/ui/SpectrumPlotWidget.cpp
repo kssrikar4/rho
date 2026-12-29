@@ -19,6 +19,7 @@ SpectrumPlotWidget::SpectrumPlotWidget(QWidget* parent) : QWidget(parent) {
 
 void SpectrumPlotWidget::clear() {
     m_orbitalMode = false;
+    m_scatterMode = false;
     m_moEnergiesEv.clear();
     m_sticks.clear();
     m_curve.clear();
@@ -28,6 +29,7 @@ void SpectrumPlotWidget::clear() {
 void SpectrumPlotWidget::setOrbitalLevels(const std::vector<double>& energiesEv,
                                           int homoIndex, int lumoIndex) {
     m_orbitalMode = true;
+    m_scatterMode = false;
     m_title = "Molecular Orbital Energy Levels (eV)";
     m_moEnergiesEv = energiesEv;
     m_homoIdx = homoIndex;
@@ -37,10 +39,28 @@ void SpectrumPlotWidget::setOrbitalLevels(const std::vector<double>& energiesEv,
     update();
 }
 
+void SpectrumPlotWidget::setScatterData(const QString& title, const QString& xLabel, const QString& yLabel,
+                                        const std::vector<std::pair<double, double>>& points,
+                                        double xMin, double xMax, double yMax) {
+    m_orbitalMode = false;
+    m_scatterMode = true;
+    m_title = title;
+    m_xLabel = xLabel;
+    m_yLabel = yLabel;
+    m_sticks = points;
+    m_curve.clear();
+    m_xMin = xMin;
+    m_xMax = xMax;
+    m_yMax = yMax;
+    m_invertX = false;
+    update();
+}
+
 void SpectrumPlotWidget::setData(const QString& title, const QString& xLabel, const QString& yLabel,
                                  const std::vector<std::pair<double, double>>& sticks,
                                  double xMin, double xMax, double fwhm, bool invertX) {
     m_orbitalMode = false;
+    m_scatterMode = false;
     m_title = title;
     m_xLabel = xLabel;
     m_yLabel = yLabel;
@@ -66,7 +86,7 @@ void SpectrumPlotWidget::setData(const QString& title, const QString& xLabel, co
     }
 
     const int nPts = 500;
-    const double gamma = std::max(1.0, fwhm * 0.5);
+    const double gamma = std::max(0.05, fwhm * 0.5);
     m_yMax = 1e-6;
     for (int i = 0; i < nPts; ++i) {
         const double x = m_xMin + (m_xMax - m_xMin) * static_cast<double>(i) / (nPts - 1);
@@ -181,8 +201,25 @@ void SpectrumPlotWidget::paintEvent(QPaintEvent*) {
         const double xVal = m_invertX ? (m_xMax - frac * (m_xMax - m_xMin))
                                       : (m_xMin + frac * (m_xMax - m_xMin));
         p.setPen(QColor(175, 182, 192));
+        const int prec = (std::abs(m_xMax - m_xMin) < 5.0) ? 2 : 0;
         p.drawText(QRect(gx - 30, plotRect.bottom() + 4, 60, 14),
-                   Qt::AlignCenter, QString::number(xVal, 'f', 0));
+                   Qt::AlignCenter, QString::number(xVal, 'f', prec));
+    }
+
+    if (m_scatterMode) {
+        for (const auto& [sx, sy] : m_sticks) {
+            if (sx < m_xMin || sx > m_xMax || sy < 0.0 || sy > m_yMax) continue;
+            QColor col(55, 205, 95);
+            if (sx < -0.01) col = QColor(65, 145, 245);
+            else if (sx > 0.01) col = QColor(235, 80, 70);
+            p.setPen(Qt::NoPen);
+            p.setBrush(col);
+            p.drawEllipse(QPointF(mapX(sx), mapY(sy)), 1.8, 1.8);
+        }
+        p.setPen(QColor(200, 206, 214));
+        p.drawText(QRect(plotRect.left(), r.height() - 18, plotRect.width(), 16),
+                   Qt::AlignCenter, m_xLabel);
+        return;
     }
 
     // Broadened curve
