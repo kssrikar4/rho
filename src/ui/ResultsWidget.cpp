@@ -296,8 +296,8 @@ void ResultsWidget::setResult(const engines::CalculationResult& res,
     }
 
     if (!res.mdRmsdCurve.empty()) {
-        m_mdPlot->setData("Molecular Dynamics RMSD", "Time (fs)", "RMSD (Å)",
-                          res.mdRmsdCurve, 0.0, 0.0, 0.1, false);
+        m_mdPlot->setLineData("Molecular Dynamics RMSD", "Time (fs)", "RMSD (Å)",
+                              res.mdRmsdCurve, 0.0, 0.0);
     } else {
         m_mdPlot->clear();
     }

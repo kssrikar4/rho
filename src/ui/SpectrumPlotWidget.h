@@ -19,6 +19,9 @@ public:
     void setScatterData(const QString& title, const QString& xLabel, const QString& yLabel,
                         const std::vector<std::pair<double, double>>& points,
                         double xMin, double xMax, double yMax);
+    void setLineData(const QString& title, const QString& xLabel, const QString& yLabel,
+                     const std::vector<std::pair<double, double>>& points,
+                     double xMin = 0.0, double xMax = 0.0);
     void setOrbitalLevels(const std::vector<double>& energiesEv, int homoIndex, int lumoIndex);
     void clear();
 
@@ -32,6 +35,7 @@ protected:
 private:
     bool m_orbitalMode = false;
     bool m_scatterMode = false;
+    bool m_lineMode = false;
     std::vector<double> m_moEnergiesEv;
     int m_homoIdx = -1;
     int m_lumoIdx = -1;

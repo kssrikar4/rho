@@ -273,4 +273,83 @@ bool setDihedral(Molecule& mol, AtomId a, AtomId b, AtomId c, AtomId d, double n
     return true;
 }
 
+double kabschRmsd(const Molecule& ref, const Molecule& frame) {
+    const size_t n = ref.atoms().size();
+    if (n == 0 || frame.atoms().size() != n) return 0.0;
+
+    Vec3 cRef{0.0, 0.0, 0.0};
+    Vec3 cFrm{0.0, 0.0, 0.0};
+    for (size_t i = 0; i < n; ++i) {
+        cRef = cRef + ref.atoms()[i].position;
+        cFrm = cFrm + frame.atoms()[i].position;
+    }
+    const double invN = 1.0 / static_cast<double>(n);
+    cRef = cRef * invN;
+    cFrm = cFrm * invN;
+
+    double sxx = 0, sxy = 0, sxz = 0;
+    double syx = 0, syy = 0, syz = 0;
+    double szx = 0, szy = 0, szz = 0;
+    double e0 = 0.0;
+    for (size_t i = 0; i < n; ++i) {
+        const Vec3 p = frame.atoms()[i].position - cFrm;
+        const Vec3 q = ref.atoms()[i].position - cRef;
+        e0 += p.x * p.x + p.y * p.y + p.z * p.z + q.x * q.x + q.y * q.y + q.z * q.z;
+        sxx += p.x * q.x; sxy += p.x * q.y; sxz += p.x * q.z;
+        syx += p.y * q.x; syy += p.y * q.y; syz += p.y * q.z;
+        szx += p.z * q.x; szy += p.z * q.y; szz += p.z * q.z;
+    }
+
+    double m[4][4] = {
+        {sxx + syy + szz, syz - szy, szx - sxz, sxy - syx},
+        {syz - szy, sxx - syy - szz, sxy + syx, sxz + szx},
+        {szx - sxz, sxy + syx, -sxx + syy - szz, syz + szy},
+        {sxy - syx, sxz + szx, syz + szy, -sxx - syy + szz}
+    };
+
+    for (int iter = 0; iter < 50; ++iter) {
+        int p = 0, q = 1;
+        double maxOff = std::abs(m[0][1]);
+        for (int i = 0; i < 4; ++i) {
+            for (int j = i + 1; j < 4; ++j) {
+                if (std::abs(m[i][j]) > maxOff) {
+                    maxOff = std::abs(m[i][j]);
+                    p = i;
+                    q = j;
+                }
+            }
+        }
+        if (maxOff < 1e-14) break;
+        const double app = m[p][p];
+        const double aqq = m[q][q];
+        const double apq = m[p][q];
+        const double tau = (aqq - app) / (2.0 * apq);
+        const double t = (tau >= 0.0) ? 1.0 / (tau + std::sqrt(1.0 + tau * tau))
+                                      : -1.0 / (-tau + std::sqrt(1.0 + tau * tau));
+        const double c = 1.0 / std::sqrt(1.0 + t * t);
+        const double s = t * c;
+        m[p][p] = app - t * apq;
+        m[q][q] = aqq + t * apq;
+        m[p][q] = 0.0;
+        m[q][p] = 0.0;
+        for (int k = 0; k < 4; ++k) {
+            if (k != p && k != q) {
+                const double mkp = m[k][p];
+                const double mkq = m[k][q];
+                m[k][p] = c * mkp - s * mkq;
+                m[p][k] = m[k][p];
+                m[k][q] = s * mkp + c * mkq;
+                m[q][k] = m[k][q];
+            }
+        }
+    }
+
+    double maxEig = m[0][0];
+    for (int i = 1; i < 4; ++i) {
+        if (m[i][i] > maxEig) maxEig = m[i][i];
+    }
+    const double sumSq = std::max(0.0, e0 - 2.0 * maxEig);
+    return std::sqrt(sumSq * invN);
+}
+
 } // namespace rho::MolecularProperties

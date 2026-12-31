@@ -27,5 +27,6 @@ std::optional<double> dihedralDegrees(const Molecule& mol, AtomId a, AtomId b, A
 bool setBondLength(Molecule& mol, AtomId a, AtomId b, double newLengthAngstrom);
 bool setBondAngle(Molecule& mol, AtomId a, AtomId b, AtomId c, double newAngleDegrees);
 bool setDihedral(Molecule& mol, AtomId a, AtomId b, AtomId c, AtomId d, double newDihedralDegrees);
+double kabschRmsd(const Molecule& ref, const Molecule& frame);
 
 } // namespace rho::MolecularProperties

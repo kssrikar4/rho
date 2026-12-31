@@ -1,5 +1,6 @@
 #include "engines/Cp2kAdapter.h"
 #include "core/ElementData.h"
+#include "core/MolecularProperties.h"
 #include "core/RuntimeEnvironment.h"
 #include "io/XyzCodec.h"
 
@@ -244,32 +245,28 @@ CalculationResult Cp2kAdapter::parseOutput(const QString& workDir, const QString
 
     const QString posPath = QDir(workDir).filePath("RHO_CP2K-pos-1.xyz");
     if (QFile::exists(posPath)) {
+        double stepFs = 1.0;
+        const QString inpPath = QDir(workDir).filePath("cp2k.inp");
+        if (QFile::exists(inpPath)) {
+            QFile inf(inpPath);
+            if (inf.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                const QString itext = QString::fromUtf8(inf.readAll());
+                static const QRegularExpression reStep(R"(TIMESTEP\s+([0-9]+(?:\.[0-9]+)?))");
+                if (auto sm = reStep.match(itext); sm.hasMatch()) {
+                    const double val = sm.captured(1).toDouble();
+                    if (val > 0.0) stepFs = val;
+                }
+            }
+        }
         const auto trjRes = io::XyzCodec::readFile(posPath, false);
         if (trjRes.ok && !trjRes.frames.empty()) {
-            auto centroid = [](const Molecule& m) -> Vec3 {
-                Vec3 c{0.0, 0.0, 0.0};
-                if (m.atoms().empty()) return c;
-                for (const auto& a : m.atoms()) {
-                    c.x += a.position.x; c.y += a.position.y; c.z += a.position.z;
-                }
-                const double inv = 1.0 / static_cast<double>(m.atoms().size());
-                return {c.x * inv, c.y * inv, c.z * inv};
-            };
             const auto& ref = trjRes.frames.front();
-            const Vec3 refC = centroid(ref);
             const size_t nAt = ref.atoms().size();
             for (size_t fi = 0; fi < trjRes.frames.size(); ++fi) {
                 const auto& fr = trjRes.frames[fi];
                 if (fr.atoms().size() != nAt || nAt == 0) continue;
-                const Vec3 frC = centroid(fr);
-                double sumSq = 0.0;
-                for (size_t ai = 0; ai < nAt; ++ai) {
-                    const double dx = (fr.atoms()[ai].position.x - frC.x) - (ref.atoms()[ai].position.x - refC.x);
-                    const double dy = (fr.atoms()[ai].position.y - frC.y) - (ref.atoms()[ai].position.y - refC.y);
-                    const double dz = (fr.atoms()[ai].position.z - frC.z) - (ref.atoms()[ai].position.z - refC.z);
-                    sumSq += dx * dx + dy * dy + dz * dz;
-                }
-                res.mdRmsdCurve.emplace_back(static_cast<double>(fi), std::sqrt(sumSq / static_cast<double>(nAt)));
+                res.mdRmsdCurve.emplace_back(static_cast<double>(fi) * stepFs,
+                                             MolecularProperties::kabschRmsd(ref, fr));
             }
             res.optimizedMolecule = trjRes.frames.back();
         }
