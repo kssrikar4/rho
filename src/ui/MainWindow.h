@@ -13,7 +13,9 @@
 
 class QAction;
 class QActionGroup;
+class QDockWidget;
 class QLabel;
+class QPushButton;
 
 namespace rho::ui {
 
@@ -101,9 +103,11 @@ private:
     QAction* m_elementAction = nullptr;
     QAction* m_darkThemeAction = nullptr;
     QAction* m_cancelCalcAction = nullptr;
+    QPushButton* m_stopCalcBtn = nullptr;
     QActionGroup* m_toolGroup = nullptr;
     QActionGroup* m_styleGroup = nullptr;
     QLabel* m_statusCoordsLabel = nullptr;
+    std::vector<QDockWidget*> m_docks;
 };
 
 } // namespace rho::ui

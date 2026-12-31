@@ -29,9 +29,9 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPalette>
+#include <QPushButton>
 #include <QStatusBar>
 #include <QStyle>
-#include <QToolBar>
 #include <queue>
 #include <unordered_set>
 
@@ -106,23 +106,27 @@ void MainWindow::setupDocks() {
     m_console = new ConsoleWidget(bottomDock);
     bottomDock->setWidget(m_console);
     addDockWidget(Qt::BottomDockWidgetArea, bottomDock);
+
+    m_docks = {leftDock, sketchDock, rightDock, resultsDock, bottomDock};
 }
 
 void MainWindow::setupMenusAndToolbars() {
-    // File menu
     auto* fileMenu = menuBar()->addMenu("&File");
-    auto* actNewMol = fileMenu->addAction("&New Molecule", QKeySequence::New, this, &MainWindow::onNewMolecule);
-    auto* actNewProj = fileMenu->addAction("New &Project...", this, &MainWindow::onNewProject);
-    auto* actOpenProj = fileMenu->addAction("&Open Project...", QKeySequence::Open, this, &MainWindow::onOpenProject);
-    auto* actSaveMol = fileMenu->addAction("&Save Molecule to Project", QKeySequence::Save, this,
-                                           &MainWindow::onSaveMoleculeToProject);
+    fileMenu->addAction("New &Window", QKeySequence("Ctrl+Shift+N"), this, []() {
+        auto* win = new MainWindow();
+        win->setAttribute(Qt::WA_DeleteOnClose);
+        win->show();
+    });
+    fileMenu->addAction("&New Molecule", QKeySequence::New, this, &MainWindow::onNewMolecule);
+    fileMenu->addAction("New &Project...", this, &MainWindow::onNewProject);
+    fileMenu->addAction("&Open Project...", QKeySequence::Open, this, &MainWindow::onOpenProject);
+    fileMenu->addAction("&Save Molecule to Project", QKeySequence::Save, this,
+                        &MainWindow::onSaveMoleculeToProject);
     fileMenu->addAction("Export Project &Archive (.rho.zip)...", this, &MainWindow::onExportArchive);
     fileMenu->addAction("Import Project A&rchive (.rho.zip)...", this, &MainWindow::onImportArchive);
     fileMenu->addSeparator();
-    auto* actImportXyz = fileMenu->addAction("&Import Molecule...", QKeySequence("Ctrl+I"),
-                                             this, &MainWindow::onImportXyz);
-    auto* actExportXyz = fileMenu->addAction("&Export Molecule...", QKeySequence("Ctrl+E"),
-                                             this, &MainWindow::onExportXyz);
+    fileMenu->addAction("&Import Molecule...", QKeySequence("Ctrl+I"), this, &MainWindow::onImportXyz);
+    fileMenu->addAction("&Export Molecule...", QKeySequence("Ctrl+E"), this, &MainWindow::onExportXyz);
     fileMenu->addAction("Build from &SMILES / InChI...", QKeySequence("Ctrl+Shift+S"), this, &MainWindow::onFromSmiles);
     fileMenu->addAction("Show SMILES && &InChI...", this, &MainWindow::onShowIdentifiers);
 
@@ -167,8 +171,8 @@ void MainWindow::setupMenusAndToolbars() {
     editMenu->addAction("&Copy Atoms / Molecule", QKeySequence::Copy, this, &MainWindow::onCopyAtoms);
     editMenu->addAction("&Paste Atoms / Molecule", QKeySequence::Paste, this, &MainWindow::onPasteAtoms);
     editMenu->addSeparator();
-    auto* actDeleteSel = editMenu->addAction("&Delete Selected Atoms", QKeySequence::Delete, this,
-                                             &MainWindow::onDeleteSelectedAtoms);
+    editMenu->addAction("&Delete Selected Atoms", QKeySequence::Delete, this,
+                        &MainWindow::onDeleteSelectedAtoms);
     editMenu->addAction("Edit &Internal Coordinate (Length/Angle/Dihedral)...",
                         QKeySequence("Ctrl+G"), this, &MainWindow::onEditInternalCoordinate);
     editMenu->addAction("&Perceive Bonds", this, &MainWindow::onPerceiveBonds);
@@ -199,10 +203,10 @@ void MainWindow::setupMenusAndToolbars() {
         return act;
     };
     auto* actNav = addTool("&Navigate / Select", viz::EditorTool::Navigate, QKeySequence("F1"));
-    auto* actAddAtom = addTool("&Add Atom", viz::EditorTool::AddAtom, QKeySequence("F2"));
-    auto* actAddBond = addTool("Add / Cycle &Bond", viz::EditorTool::AddBond, QKeySequence("F3"));
-    auto* actDelAtom = addTool("&Delete Atom", viz::EditorTool::DeleteAtom, QKeySequence("F4"));
-    auto* actMeasure = addTool("&Measure Geometry", viz::EditorTool::Measure, QKeySequence("F5"));
+    addTool("&Add Atom", viz::EditorTool::AddAtom, QKeySequence("F2"));
+    addTool("Add / Cycle &Bond", viz::EditorTool::AddBond, QKeySequence("F3"));
+    addTool("&Delete Atom", viz::EditorTool::DeleteAtom, QKeySequence("F4"));
+    addTool("&Measure Geometry", viz::EditorTool::Measure, QKeySequence("F5"));
     actNav->setChecked(true);
 
     toolsMenu->addSeparator();
@@ -212,10 +216,10 @@ void MainWindow::setupMenusAndToolbars() {
 
     // Calculate menu
     auto* calcMenu = menuBar()->addMenu("&Calculate");
-    auto* actNewCalc = calcMenu->addAction("&New Calculation...", QKeySequence("Ctrl+Return"),
-                                           this, &MainWindow::onNewCalculation);
-    m_cancelCalcAction = calcMenu->addAction("&Cancel Running Calculation", this,
-                                             &MainWindow::onCancelCalculation);
+    calcMenu->addAction("&New Calculation...", QKeySequence("Ctrl+Return"),
+                        this, &MainWindow::onNewCalculation);
+    m_cancelCalcAction = calcMenu->addAction("&Stop / Cancel Calculation", QKeySequence("Ctrl+."),
+                                             this, &MainWindow::onCancelCalculation);
     m_cancelCalcAction->setEnabled(false);
     calcMenu->addSeparator();
     calcMenu->addAction("Calculation &History && Compare...", QKeySequence("Ctrl+H"), this,
@@ -225,8 +229,20 @@ void MainWindow::setupMenusAndToolbars() {
 
     // View menu
     auto* viewMenu = menuBar()->addMenu("&View");
-    auto* actResetCam = viewMenu->addAction("&Reset Camera", QKeySequence("R"), m_viewport,
-                                            &viz::MoleculeGLWidget::resetCamera);
+    viewMenu->addAction("&Reset Camera", QKeySequence("R"), m_viewport,
+                        &viz::MoleculeGLWidget::resetCamera);
+    viewMenu->addSeparator();
+    auto* panelsMenu = viewMenu->addMenu("&Panels");
+    for (auto* dock : m_docks) {
+        panelsMenu->addAction(dock->toggleViewAction());
+    }
+    panelsMenu->addSeparator();
+    panelsMenu->addAction("Show &All Panels", this, [this]() {
+        for (auto* dock : m_docks) {
+            dock->show();
+            dock->raise();
+        }
+    });
     viewMenu->addSeparator();
     m_styleGroup = new QActionGroup(this);
     auto addStyle = [&](const QString& text, viz::RenderStyle style) {
@@ -239,8 +255,8 @@ void MainWindow::setupMenusAndToolbars() {
         return act;
     };
     auto* actBallStick = addStyle("Ball && Stick", viz::RenderStyle::BallAndStick);
-    auto* actStick = addStyle("Stick", viz::RenderStyle::Stick);
-    auto* actSpaceFill = addStyle("Space-Fill (vdW)", viz::RenderStyle::SpaceFill);
+    addStyle("Stick", viz::RenderStyle::Stick);
+    addStyle("Space-Fill (vdW)", viz::RenderStyle::SpaceFill);
     actBallStick->setChecked(true);
 
     viewMenu->addSeparator();
@@ -253,48 +269,13 @@ void MainWindow::setupMenusAndToolbars() {
     m_darkThemeAction->setChecked(true);
     connect(m_darkThemeAction, &QAction::toggled, this, &MainWindow::onToggleTheme);
 
-    // Help menu
     auto* helpMenu = menuBar()->addMenu("&Help");
     helpMenu->addAction("&About rho", this, &MainWindow::onAbout);
 
-    // Toolbars
-    auto* fileBar = addToolBar("File");
-    fileBar->setObjectName("FileToolBar");
-    fileBar->addAction(actNewMol);
-    fileBar->addAction(actNewProj);
-    fileBar->addAction(actOpenProj);
-    fileBar->addAction(actSaveMol);
-    fileBar->addSeparator();
-    fileBar->addAction(actImportXyz);
-    fileBar->addAction(actExportXyz);
-    fileBar->addSeparator();
-    fileBar->addAction(actUndo);
-    fileBar->addAction(actRedo);
-
-    auto* buildBar = addToolBar("Builder");
-    buildBar->setObjectName("BuilderToolBar");
-    buildBar->addAction(actNav);
-    buildBar->addAction(actAddAtom);
-    buildBar->addAction(m_elementAction);
-    buildBar->addAction(actAddBond);
-    buildBar->addAction(actDelAtom);
-    buildBar->addAction(actMeasure);
-    buildBar->addSeparator();
-    buildBar->addAction(actDeleteSel);
-
-    auto* viewBar = addToolBar("View");
-    viewBar->setObjectName("ViewToolBar");
-    viewBar->addAction(actBallStick);
-    viewBar->addAction(actStick);
-    viewBar->addAction(actSpaceFill);
-    viewBar->addSeparator();
-    viewBar->addAction(actLabels);
-    viewBar->addAction(actResetCam);
-
-    auto* calcBar = addToolBar("Calculate");
-    calcBar->setObjectName("CalculateToolBar");
-    calcBar->addAction(actNewCalc);
-    calcBar->addAction(m_cancelCalcAction);
+    m_stopCalcBtn = new QPushButton("Stop Calculation (Ctrl+.)", this);
+    m_stopCalcBtn->setEnabled(false);
+    connect(m_stopCalcBtn, &QPushButton::clicked, this, &MainWindow::onCancelCalculation);
+    statusBar()->addPermanentWidget(m_stopCalcBtn);
 
     m_statusCoordsLabel = new QLabel(this);
     statusBar()->addPermanentWidget(m_statusCoordsLabel);
@@ -412,6 +393,7 @@ void MainWindow::setupConnections() {
     connect(m_calcManager, &engines::CalculationManager::jobStarted, this,
             [this](uint64_t jobId, const QString& summary) {
                 m_cancelCalcAction->setEnabled(true);
+                m_stopCalcBtn->setEnabled(true);
                 m_console->appendInfo(QString("Job #%1 started: %2").arg(jobId).arg(summary));
                 statusBar()->showMessage(QString("Running: %1").arg(summary));
             });
@@ -419,7 +401,9 @@ void MainWindow::setupConnections() {
     connect(m_calcManager, &engines::CalculationManager::jobFinished, this,
             [this](uint64_t jobId, const engines::CalculationResult& res,
                    const engines::CalculationSpec& spec) {
-                m_cancelCalcAction->setEnabled(m_calcManager->isRunning());
+                const bool running = m_calcManager->isRunning();
+                m_cancelCalcAction->setEnabled(running);
+                m_stopCalcBtn->setEnabled(running);
                 m_results->setResult(res, spec);
 
                 if (auto* dock = findChild<QDockWidget*>("ResultsDock")) {
@@ -490,20 +474,29 @@ bool MainWindow::openProjectFile(const QString& filePath) {
         return false;
     }
     refreshProjectExplorer();
+    const auto mols = m_db.listMolecules();
+    if (!mols.empty()) {
+        onLoadMoleculeFromProject(mols.back().id);
+    }
     m_console->appendInfo("Opened project: " + filePath);
     return true;
 }
 
 void MainWindow::onNewProject() {
-    const QString path = QFileDialog::getSaveFileName(
-        this, "Create rho Project", QString(), "rho Project (*.rho.sqlite *.sqlite)");
+    QString path = QFileDialog::getSaveFileName(
+        this, "Create rho Project", QString(), "rho Project (*.sqlite *.rho *.db)");
     if (path.isEmpty()) return;
+    if (!path.endsWith(".sqlite", Qt::CaseInsensitive) &&
+        !path.endsWith(".rho", Qt::CaseInsensitive) &&
+        !path.endsWith(".db", Qt::CaseInsensitive)) {
+        path += ".rho.sqlite";
+    }
     openProjectFile(path);
 }
 
 void MainWindow::onOpenProject() {
     const QString path = QFileDialog::getOpenFileName(
-        this, "Open rho Project", QString(), "rho Project (*.rho.sqlite *.sqlite);;All Files (*)");
+        this, "Open rho Project", QString(), "rho Project (*.sqlite *.rho *.db);;All Files (*)");
     if (path.isEmpty()) return;
     openProjectFile(path);
 }
