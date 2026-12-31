@@ -50,6 +50,12 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
     }
 
     m_calcTypeCombo = new QComboBox(basicBox);
+    m_mdAccuracyCombo = new QComboBox(basicBox);
+    m_mdAccuracyCombo->addItem("Auto (Recommended)", 0);
+    m_mdAccuracyCombo->addItem("Fast QM (GFN2-xTB)", 1);
+    m_mdAccuracyCombo->addItem("Full DFT AIMD (CP2K)", 2);
+    m_mdAutoLabel = new QLabel(basicBox);
+    m_mdAutoLabel->setStyleSheet("color: #6b7280; font-size: 11px;");
     m_methodCombo = new QComboBox(basicBox);
     m_basisCombo = new QComboBox(basicBox);
     m_spinCombo = new QComboBox(basicBox);
@@ -58,6 +64,8 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
     m_solventEdit = new QLineEdit("water", basicBox);
 
     form->addRow("Calculation:", m_calcTypeCombo);
+    form->addRow("Dynamics Tier:", m_mdAccuracyCombo);
+    form->addRow("", m_mdAutoLabel);
     form->addRow("Engine:", m_engineCombo);
     form->addRow("Method:", m_methodCombo);
     form->addRow("Basis Set:", m_basisCombo);
@@ -244,6 +252,8 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
             &CalculationSetupDialog::onEngineChanged);
     connect(m_calcTypeCombo, qOverload<int>(&QComboBox::currentIndexChanged), this,
             &CalculationSetupDialog::onCalcTypeChanged);
+    connect(m_mdAccuracyCombo, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            &CalculationSetupDialog::onCalcTypeChanged);
 
     for (auto* cb : {m_methodCombo, m_basisCombo, m_spinCombo, m_dispCombo,
                      m_solvCombo, m_guessCombo, m_gridCombo, m_excitedMethodCombo}) {
@@ -263,8 +273,16 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
             &CalculationSetupDialog::onSpecFieldChanged);
     connect(m_tripletCheck, &QCheckBox::toggled, this, &CalculationSetupDialog::onSpecFieldChanged);
     connect(m_cubeCheck, &QCheckBox::toggled, this, &CalculationSetupDialog::onSpecFieldChanged);
-    connect(m_mdTimePsSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            &CalculationSetupDialog::onSpecFieldChanged);
+    connect(m_mdTimePsSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this]() {
+        if (m_updating) return;
+        const bool isMd = static_cast<engines::CalcType>(m_calcTypeCombo->currentData().toInt()) ==
+                          engines::CalcType::MolecularDynamics;
+        if (isMd && !m_expertCheck->isChecked()) {
+            onCalcTypeChanged();
+        } else {
+            onSpecFieldChanged();
+        }
+    });
     connect(m_mdStepFsSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             &CalculationSetupDialog::onSpecFieldChanged);
     connect(m_mdTempSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
@@ -286,6 +304,25 @@ CalculationSetupDialog::CalculationSetupDialog(const Molecule& mol,
     onCalcTypeChanged();
 }
 
+bool CalculationSetupDialog::hasMetalOrOpenShell() const {
+    if (m_molecule.multiplicity() > 1) return true;
+    for (const auto& a : m_molecule.atoms()) {
+        const int z = a.atomicNumber;
+        if ((z >= 21 && z <= 30) || (z >= 39 && z <= 48) ||
+            (z >= 57 && z <= 80) || (z >= 89 && z <= 112)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool CalculationSetupDialog::isEngineInstalled(engines::EngineId id) const {
+    for (const auto& st : m_engines) {
+        if (st.id == id && st.executableFound) return true;
+    }
+    return false;
+}
+
 engines::EngineId CalculationSetupDialog::preferredEngineFor(engines::CalcType ct) const {
     engines::EngineId best = engines::EngineId::PySCF;
     switch (ct) {
@@ -301,14 +338,20 @@ engines::EngineId CalculationSetupDialog::preferredEngineFor(engines::CalcType c
         best = engines::EngineId::Xtb;
         break;
     case engines::CalcType::MolecularDynamics: {
-        best = engines::EngineId::Xtb;
-        if (RuntimeEnvironment::detectGpuCapabilities().hasCuda) {
-            for (const auto& st : m_engines) {
-                if (st.id == engines::EngineId::Cp2k && st.executableFound) {
-                    best = engines::EngineId::Cp2k;
-                    break;
-                }
-            }
+        const int mode = m_mdAccuracyCombo ? m_mdAccuracyCombo->currentData().toInt() : 0;
+        const size_t nAtoms = m_molecule.atoms().size();
+        const double timePs = m_mdTimePsSpin ? m_mdTimePsSpin->value() : 0.2;
+        if (mode == 2) {
+            best = isEngineInstalled(engines::EngineId::Cp2k)
+                       ? engines::EngineId::Cp2k
+                       : engines::EngineId::Xtb;
+        } else if (mode == 1) {
+            best = engines::EngineId::Xtb;
+        } else {
+            best = (hasMetalOrOpenShell() && nAtoms <= 100 && timePs < 2.0 &&
+                    isEngineInstalled(engines::EngineId::Cp2k))
+                       ? engines::EngineId::Cp2k
+                       : engines::EngineId::Xtb;
         }
         break;
     }
@@ -390,6 +433,27 @@ void CalculationSetupDialog::updateRowVisibility() {
     m_expForm->setRowVisible(m_tripletCheck, isExcited);
     const bool isMd = static_cast<engines::CalcType>(m_calcTypeCombo->currentData().toInt()) ==
                       engines::CalcType::MolecularDynamics;
+    const bool showMdTier = isMd && !m_expertCheck->isChecked();
+    m_basicForm->setRowVisible(m_mdAccuracyCombo, showMdTier);
+    m_basicForm->setRowVisible(m_mdAutoLabel, showMdTier);
+    if (showMdTier) {
+        const int mode = m_mdAccuracyCombo->currentData().toInt();
+        const size_t nAtoms = m_molecule.atoms().size();
+        const double timePs = m_mdTimePsSpin->value();
+        if (id == engines::EngineId::Cp2k) {
+            m_mdAutoLabel->setText(mode == 2
+                                       ? "Using CP2K DFT AIMD (selected)"
+                                       : "Auto → CP2K DFT AIMD (metal / open-shell complex)");
+        } else if (mode == 2 && !isEngineInstalled(engines::EngineId::Cp2k)) {
+            m_mdAutoLabel->setText("CP2K not installed; falling back to GFN2-xTB");
+        } else if (mode == 0 && nAtoms > 100) {
+            m_mdAutoLabel->setText(QString("Auto → GFN2-xTB (large system, %1 atoms)").arg(nAtoms));
+        } else if (mode == 0 && timePs >= 2.0) {
+            m_mdAutoLabel->setText(QString("Auto → GFN2-xTB (long trajectory, %1 ps)").arg(timePs, 0, 'f', 2));
+        } else {
+            m_mdAutoLabel->setText(QString("Auto → GFN2-xTB (fast QM, %1 atoms)").arg(nAtoms));
+        }
+    }
     m_expForm->setRowVisible(m_cubeCheck, id == engines::EngineId::PySCF);
     m_expForm->setRowVisible(m_gpuCombo, m_expertCheck->isChecked() && (id == engines::EngineId::Cp2k || id == engines::EngineId::PySCF));
     m_expForm->setRowVisible(m_mdTimePsSpin, isMd);
@@ -489,6 +553,10 @@ engines::CalculationSpec CalculationSetupDialog::calculationSpec() const {
     spec.mdTempK = m_mdTempSpin->value();
     spec.gpuBackend = static_cast<engines::GpuBackend>(m_gpuCombo->currentData().toInt());
     spec.threads = m_threadsSpin->value();
+    if (spec.calcType == engines::CalcType::MolecularDynamics && !m_expertCheck->isChecked() &&
+        m_molecule.atoms().size() <= 10) {
+        spec.threads = std::min(spec.threads, 4);
+    }
     spec.memoryMb = m_memorySpin->value();
     if (m_userEditedInput) {
         spec.rawInputOverride = m_inputPreview->toPlainText();

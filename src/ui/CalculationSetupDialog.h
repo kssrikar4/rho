@@ -12,6 +12,7 @@ class QComboBox;
 class QDoubleSpinBox;
 class QFormLayout;
 class QGroupBox;
+class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
 class QPushButton;
@@ -38,6 +39,8 @@ private slots:
 private:
     void populateForEngine(engines::EngineId id);
     engines::EngineId preferredEngineFor(engines::CalcType ct) const;
+    bool hasMetalOrOpenShell() const;
+    bool isEngineInstalled(engines::EngineId id) const;
     void updateRowVisibility();
     void updateInputPreview();
 
@@ -51,6 +54,8 @@ private:
 
     QComboBox* m_engineCombo = nullptr;
     QComboBox* m_calcTypeCombo = nullptr;
+    QComboBox* m_mdAccuracyCombo = nullptr;
+    QLabel* m_mdAutoLabel = nullptr;
     QComboBox* m_methodCombo = nullptr;
     QComboBox* m_basisCombo = nullptr;
     QComboBox* m_spinCombo = nullptr;
