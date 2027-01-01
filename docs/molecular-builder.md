@@ -32,4 +32,5 @@ Use the **Molecular Inspector** on the right to:
 
 - **Copy / Paste (`Ctrl+C` / `Ctrl+V`)**: Copy selected atoms (or the whole molecule) and paste them with all bond orders, charges, and isotopes intact.
 - **Import / Export (`Ctrl+I` / `Ctrl+E`)**: Open and save `.xyz`, `.mol`, `.sdf`, `.pdb`, `.cif`, and `.mol2` files.
+- **Multiple Molecules**: Use **File → New Window** (`Ctrl+Shift+N`) to open additional independent **rho** windows side by side.
 - **Chemical Identifiers**: Use **File → Show SMILES & InChI...** to view the SMILES and InChI strings for the current molecule.

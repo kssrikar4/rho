@@ -1,17 +1,17 @@
 # Welcome to rho (ρ)
 
-**rho (ρ)** is a desktop computational chemistry workspace for building 3D molecules, running quantum chemistry calculations, and inspecting electronic, vibrational, and optical properties in one place.
+**rho (ρ)** is a desktop computational chemistry workspace for constructing three-dimensional molecular structures, executing quantum-chemical calculations, and analyzing electronic, vibrational, optical, non-covalent, and dynamical properties in a single environment.
 
-## What You Can Do in rho
+## Capabilities
 
-- **Build & Prepare Molecules**: Sketch atoms and bonds directly in 3D, load templates (`Water`, `Methane`, `Benzene`), import structures (`XYZ`, `MOL`, `SDF`, `PDB`, `CIF`, `MOL2`), or generate 3D geometries from `SMILES` and `InChI`.
-- **Run Quantum Chemistry Calculations**: Perform single-point energy, geometry optimization (with optional frozen-atom constraints), harmonic frequency, thermochemistry, and excited-state (TD-DFT / TDA) calculations using built-in **xtb**, **Psi4**, and **PySCF** engines.
-- **Visualize Orbitals, Spectra & Vibrations**: Inspect 3D HOMO, LUMO, and electron-density surfaces, animate vibrational normal modes, and view interactive MO energy diagrams, IR spectra, UV-Vis spectra, and optimization convergence plots.
-- **Save & Share Reproducible Projects**: Organize molecules and calculation records in a project database, compare energies across runs, export publication-ready PNG/CSV plots, and package projects into verified `.rho.zip` archives.
+- **Molecular Construction & Preparation**: Build atoms and bonds interactively in 3D, insert templates (`Water`, `Methane`, `Benzene`), import standard formats (`XYZ`, `MOL`, `SDF`, `PDB`, `CIF`, `MOL2`), generate 3D conformers from `SMILES` or `InChI`, and open multiple independent windows (`Ctrl+Shift+N`).
+- **Quantum Chemistry & Dynamics**: Run single-point energy, geometry optimization (with optional frozen-atom constraints), analytical gradient, harmonic frequency and thermochemistry, excited-state (`TD-DFT` / `TDA`), implicit solvation (`ALPB`, `CPCM`, `SMD`), and molecular dynamics (`GFN2-xTB` and optional `CP2K` DFT AIMD) calculations using bundled **xtb**, **Psi4**, **PySCF**, and optional **CP2K** engines.
+- **Electronic, Spectroscopic & Interaction Analysis**: Inspect 3D `HOMO`, `LUMO`, total electron-density, and 3-color **NCI (RDG)** isosurfaces; animate vibrational normal modes; and view labeled **MO Energy Level**, **Total Density of States (TDOS)**, **IR**, **UV-Vis**, **NCI scatter**, **Optimization History**, and **Kabsch-aligned MD RMSD** plots.
+- **Projects, Comparison & Reproducibility**: Store molecules and calculation records in self-contained SQLite project files (`.rho.sqlite`), rank complex stability and compute interaction energies (`ΔE` in kcal/mol), export PNG/CSV plots and Markdown reports, and package projects into SHA-256 verified `.rho.zip` archives.
 
-## Quick 4-Step Workflow
+## Standard Four-Step Workflow
 
-1. **Create or Load a Molecule**: Use **File → Load Sample**, **Build from SMILES / InChI** (`Ctrl+Shift+S`), or click elements in the **Molecular Sketcher** panel.
-2. **Configure a Calculation**: Press `Ctrl+Return` (**Calculate → New Calculation...**), select an engine (**xtb**, **Psi4**, or **PySCF**), choose the calculation type and method, and click **Run Calculation**.
-3. **Explore Results**: Switch to the **Calculation Results** panel to inspect energies, molecular orbitals, 3D orbital surfaces, vibrational animations, and spectra.
-4. **Save Your Work**: Open or create a project (**File → New Project...** / **Save Molecule to Project**) to keep every molecule and calculation record organized.
+1. **Prepare a Structure**: Use **File → Load Sample**, **Build from SMILES / InChI** (`Ctrl+Shift+S`), or build interactively with the **Molecular Sketcher**.
+2. **Configure & Run**: Press `Ctrl+Return` (**Calculate → New Calculation...**), select the calculation type (and **Dynamics Tier** for MD), review parameters, and click **Run Calculation**. Stop any active job with `Ctrl+.` or the status bar **Stop Calculation** button.
+3. **Analyze Results**: Inspect energies, thermochemistry, orbitals, DOS, 3D surfaces, vibrational animations, NCI scatter plots, UV-Vis spectra, and MD RMSD trajectories in **Calculation Results**.
+4. **Archive & Share**: Save structures and runs to a project (**File → New Project...** / **Save Molecule to Project**, `Ctrl+S`), compare runs in **Calculation History (`Ctrl+H`)**, or export a `.rho.zip` archive.
