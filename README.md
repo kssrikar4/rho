@@ -18,9 +18,9 @@
 
 - **Build & Import Structures**: Sketch molecules in 3D, generate 3D conformations directly from **SMILES** or **InChI**, or open `.pdb`, `.sdf`, `.mol`, `.mol2`, `.cif`, and `.xyz` files.
 - **Edit Geometries Precisely**: Adjust bond lengths, bond angles, and torsion (dihedral) angles, assign isotopes or fragments, and freeze selected atoms during optimizations.
-- **Run Quantum Chemistry**: Perform fast geometry optimizations and conformational searches (`xtb`), high-accuracy energies, frequencies, and thermochemistry (`Psi4`), and UV-Vis excited-state spectra (`PySCF`).
-- **Visualize Results**: View 3D **HOMO/LUMO** orbitals and electron-density surfaces, animate vibrational modes, inspect IR and UV-Vis spectra, and export high-resolution PNG figures or CSV tables.
-- **Keep Work Organized**: Save molecules and every calculation in a single project file, compare energies across conformers or methods, and share self-contained `.rho.zip` project archives.
+- **Run Quantum Chemistry & Dynamics**: Perform single-point energies, geometry optimizations, frequencies, thermochemistry, excited-state UV-Vis spectra, implicit solvation (**ALPB**, **CPCM**, **SMD**), and adaptive molecular dynamics (**GFN2-xTB** and optional **CP2K** DFT AIMD) with one-click defaults.
+- **Visualize Results**: View 3D **HOMO/LUMO**, electron-density, and 3-color **NCI (RDG)** isosurfaces; animate vibrational modes; inspect labeled **MO / Total DOS**, **IR**, **UV-Vis**, **NCI scatter**, and **Kabsch-aligned MD RMSD** plots; and export high-resolution PNG figures or CSV tables.
+- **Keep Work Organized**: Open multiple windows side by side (`Ctrl+Shift+N`), stop running jobs anytime (`Ctrl+.`), save molecules and calculations in a single project file, rank complex stability and interaction energies, and share self-contained `.rho.zip` project archives.
 
 ## Installation & Usage
 
@@ -32,12 +32,13 @@ Download the installer for your operating system from the [Releases](https://git
 - **macOS**: Open `rho-2027.0.0-macos.dmg` and drag **rho** to **Applications**
 - **Linux (Debian / Ubuntu)**: `sudo dpkg -i rho-2027.0.0-linux-x86_64.deb`
 - **Linux (Fedora / RHEL)**: `sudo rpm -i rho-2027.0.0-linux-x86_64.rpm`
+- **Linux (NVIDIA CUDA GPU tarball)**: `cat rho-2027.0.0-linux-x86_64-gpu.tar.gz.part* > rho-2027.0.0-linux-x86_64-gpu.tar.gz && tar -xzf rho-2027.0.0-linux-x86_64-gpu.tar.gz`
 
 ### 2. Basic Workflow
 
 1. **Load a molecule**: Use **File → Import Molecule...** (`.pdb`, `.sdf`, `.mol`, `.xyz`), **Build from SMILES / InChI...** (`Ctrl+Shift+S`), or sketch directly in the left **Molecular Sketcher** panel.
-2. **Run a calculation**: Press `Ctrl+Return` (**Calculate → New Calculation...**), select the calculation type (*Single-Point Energy*, *Geometry Optimization*, *Frequency & Thermochemistry*, *Gradient*, or *Excited States / UV-Vis*)—the appropriate quantum chemistry engine and `B3LYP/def2-SVP` (or `GFN2-xTB`) defaults are assigned automatically—and click **Run Calculation**.
-3. **Inspect & export**: Explore **Orbitals** (including 3D HOMO/LUMO surfaces), **Vibrations / IR** (with 3D mode animation), **Opt History**, and **Excited States** in the right-hand **Calculation Results** panel. Right-click any plot or click **Save Plot...** to export PNG or CSV files.
+2. **Run a calculation**: Press `Ctrl+Return` (**Calculate → New Calculation...**), select the calculation type (*Single-Point Energy*, *Geometry Optimization*, *Frequency & Thermochemistry*, *Gradient*, *Excited States / UV-Vis*, or *Molecular Dynamics*)—the appropriate engine and defaults (including adaptive **Dynamics Tier** routing for MD) are assigned automatically—and click **Run Calculation**. Stop active jobs with `Ctrl+.` or the status bar **Stop Calculation** button.
+3. **Inspect & export**: Explore **Orbitals** (including **Total DOS** and 3D HOMO/LUMO/NCI surfaces), **Vibrations / IR** (with 3D mode animation), **Opt History**, **Excited States**, **NCI (RDG)**, and **MD / RMSD** in the right-hand **Calculation Results** panel. Right-click any plot or click **Save Plot...** to export PNG or CSV files.
 
 Full step-by-step guides are available in the **[User Documentation](https://kssrikar4.github.io/rho/)**.
 
