@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(rho
-    VERSION 2026.1.1
+    VERSION 2027.0.0
     DESCRIPTION "rho (ρ) — Cross-platform computational chemistry desktop application"
     LANGUAGES CXX
 )
@@ -156,7 +156,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
 endif()
 set(CPACK_PACKAGE_EXECUTABLES "rho" "rho")
 set(CPACK_CREATE_DESKTOP_LINKS "rho")
-set(CPACK_NSIS_DISPLAY_NAME "rho (2026.1.1)")
+set(CPACK_NSIS_DISPLAY_NAME "rho (2027.0.0)")
 set(CPACK_NSIS_COMPRESSOR "zlib")
 set(CPACK_NSIS_MENU_LINKS "bin/rho.exe" "rho")
 if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/rho.ico")

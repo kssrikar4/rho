@@ -28,10 +28,10 @@
 
 Download the installer for your operating system from the [Releases](https://github.com/kssrikar4/rho/releases) page:
 
-- **Windows**: Run `rho-2026.1.1-win64.exe`
-- **macOS**: Open `rho-2026.1.1-macos.dmg` and drag **rho** to **Applications**
-- **Linux (Debian / Ubuntu)**: `sudo dpkg -i rho-2026.1.1-linux-x86_64.deb`
-- **Linux (Fedora / RHEL)**: `sudo rpm -i rho-2026.1.1-linux-x86_64.rpm`
+- **Windows**: Run `rho-2027.0.0-win64.exe`
+- **macOS**: Open `rho-2027.0.0-macos.dmg` and drag **rho** to **Applications**
+- **Linux (Debian / Ubuntu)**: `sudo dpkg -i rho-2027.0.0-linux-x86_64.deb`
+- **Linux (Fedora / RHEL)**: `sudo rpm -i rho-2027.0.0-linux-x86_64.rpm`
 
 ### 2. Basic Workflow
 
