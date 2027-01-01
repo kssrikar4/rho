@@ -75,8 +75,8 @@ jobs:
           fi
           EOF
           chmod 755 "$PWD/postinst"
-          cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64-gpu -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_DEPENDS="libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6opengl6, libqt6openglwidgets6, libqt6sql6, libsqlite3-0" -D CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA="$PWD/postinst"
-          cpack -G RPM -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64-gpu -D CPACK_RPM_POST_INSTALL_SCRIPT_FILE="$PWD/postinst"
+          cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64-gpu -D CPACK_DEBIAN_PACKAGE_NAME=rho-gpu -D CPACK_DEBIAN_PACKAGE_CONFLICTS=rho -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_DEPENDS="libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6opengl6, libqt6openglwidgets6, libqt6sql6, libsqlite3-0" -D CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA="$PWD/postinst"
+          cpack -G RPM -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64-gpu -D CPACK_RPM_PACKAGE_NAME=rho-gpu -D CPACK_RPM_PACKAGE_CONFLICTS=rho -D CPACK_RPM_POST_INSTALL_SCRIPT_FILE="$PWD/postinst"
       - name: Generate APT & RPM repo metadata
         env:
           TAG: ${{ github.event.inputs.publish_tag || github.ref_name }}
@@ -95,8 +95,8 @@ jobs:
           BASEURL="https://github.com/${{ github.repository }}/releases/download/${TAG}"
           createrepo_c --baseurl "$BASEURL" --outputdir repo_rpm_meta repo_rpm
           test -s repo_rpm_meta/repodata/repomd.xml
-          grep -q "rho-2027.0.0-linux-x86_64.deb" build/Packages
-          grep -q "rho-2027.0.0-linux-x86_64-gpu.deb" build/Packages
+          grep -q "^Package: rho$" build/Packages
+          grep -q "^Package: rho-gpu$" build/Packages
           if [[ "$TAG" == v* ]]; then
             mkdir -p gh_pages_work
             git clone --depth 1 --branch gh-pages "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh_pages_work
