@@ -313,6 +313,9 @@ private slots:
         const auto rGas = mgr.runSynchronously(water, gas, 120000);
         const auto rSmd = mgr.runSynchronously(water, smd, 120000);
         QVERIFY2(rGas.success, qPrintable(rGas.errorMessage));
+        if (!rSmd.success && rSmd.errorMessage.contains("SMD module is not available")) {
+            QSKIP("PySCF build lacks SMD module");
+        }
         QVERIFY2(rSmd.success, qPrintable(rSmd.errorMessage));
         QVERIFY(rGas.totalEnergyHartree.has_value() && rSmd.totalEnergyHartree.has_value());
         QVERIFY2(*rSmd.totalEnergyHartree < *rGas.totalEnergyHartree,
