@@ -208,7 +208,7 @@ jobs:
         shell: bash -el {0}
         run: |
           micromamba create -p ./runtime -y -f environment.yml
-          ./runtime/bin/pip install --no-cache-dir "cupy-cuda12x" "gpu4pyscf-cuda12x"
+          ./runtime/bin/pip install --no-cache-dir "cupy-cuda12x[ctk]" "gpu4pyscf-cuda12x"
           ./runtime/bin/python3 -c "import psi4, pyscf, gpu4pyscf, rdkit, openbabel; print('Linux GPU runtime OK')"
           rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man runtime/share/cmake runtime/share/gtk-doc
           find runtime -name "*.a" -delete
