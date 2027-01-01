@@ -41,7 +41,7 @@ jobs:
       - name: Install Qt6 & build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build g++ qt6-base-dev libqt6opengl6-dev libsqlite3-dev libgl-dev rpm qemu-user
+          sudo apt-get install -y cmake ninja-build g++ qt6-base-dev libqt6opengl6-dev libsqlite3-dev libgl-dev rpm qemu-user dpkg-dev apt-utils createrepo-c
       - uses: mamba-org/setup-micromamba@v2
         with:
           micromamba-version: '2.0.5-0'
@@ -77,6 +77,46 @@ jobs:
           chmod 755 "$PWD/postinst"
           cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64-gpu -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_DEPENDS="libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6opengl6, libqt6openglwidgets6, libqt6sql6, libsqlite3-0" -D CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA="$PWD/postinst"
           cpack -G RPM -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64-gpu -D CPACK_RPM_POST_INSTALL_SCRIPT_FILE="$PWD/postinst"
+      - name: Generate APT & RPM repo metadata
+        env:
+          TAG: ${{ github.event.inputs.publish_tag || github.ref_name }}
+        run: |
+          rm -rf repo_deb repo_rpm repo_rpm_meta
+          mkdir -p repo_deb repo_rpm repo_rpm_meta
+          ln build/*.deb repo_deb/
+          ln build/*.rpm repo_rpm/
+          (
+            cd repo_deb
+            dpkg-scanpackages --multiversion . /dev/null > Packages
+            gzip -k -f Packages
+            apt-ftparchive release . > Release
+          )
+          cp repo_deb/Packages repo_deb/Packages.gz repo_deb/Release build/
+          BASEURL="https://github.com/${{ github.repository }}/releases/download/${TAG}"
+          createrepo_c --baseurl "$BASEURL" --outputdir repo_rpm_meta repo_rpm
+          test -s repo_rpm_meta/repodata/repomd.xml
+          grep -q "rho-2027.0.0-linux-x86_64.deb" build/Packages
+          grep -q "rho-2027.0.0-linux-x86_64-gpu.deb" build/Packages
+          if [[ "$TAG" == v* ]]; then
+            mkdir -p gh_pages_work
+            git clone --depth 1 --branch gh-pages "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh_pages_work
+            rm -rf gh_pages_work/rpm
+            mkdir -p gh_pages_work/rpm
+            cp -r repo_rpm_meta/repodata gh_pages_work/rpm/
+            cat > gh_pages_work/rpm/rho.repo << EOF
+          [rho]
+          name=rho Repository (${TAG})
+          baseurl=https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/rpm/
+          enabled=1
+          gpgcheck=0
+          EOF
+            cd gh_pages_work
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add rpm/
+            git commit -m "update rpm repo (${TAG})" || echo "No RPM repo changes"
+            git push origin gh-pages
+          fi
       - name: Verify .deb in clean container
         run: |
           docker run --rm -v "$PWD/build:/pkg:ro" ubuntu:24.04 bash -c '
@@ -95,6 +135,9 @@ jobs:
             build/rho-2027.0.0-linux-x86_64.*
             build/rho-2027.0.0-linux-x86_64-gpu.deb
             build/rho-2027.0.0-linux-x86_64-gpu.rpm
+            build/Packages
+            build/Packages.gz
+            build/Release
 
   build-windows:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all' || github.event.inputs.target == 'windows'
