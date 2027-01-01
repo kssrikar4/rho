@@ -49,6 +49,7 @@ jobs:
           TAG: ${{ github.event.inputs.tag || github.event.release.tag_name }}
         run: |
           BASEURL="https://github.com/${{ github.repository }}/releases/download/${TAG}"
+          mkdir -p repo_rpm_meta
           createrepo_c --baseurl "$BASEURL" --outputdir repo_rpm_meta repo_rpm
           mkdir -p gh_pages_work
           git clone --depth 1 --branch gh-pages "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh_pages_work
