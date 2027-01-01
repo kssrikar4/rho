@@ -14,6 +14,7 @@ on:
         options:
           - all
           - linux
+          - linux-arm64
           - linux-gpu
           - windows
           - macos
@@ -297,9 +298,56 @@ jobs:
           name: linux-gpu-installer
           path: build/rho-2027.0.0-linux-x86_64-gpu.tar.gz*
 
+  build-linux-arm64:
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all' || github.event.inputs.target == 'linux-arm64'
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt6 & build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ qt6-base-dev libqt6opengl6-dev libsqlite3-dev libgl-dev rpm
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          micromamba-version: '2.0.5-0'
+      - name: Create & prune ARM64 scientific runtime
+        shell: bash -el {0}
+        run: |
+          micromamba create -p ./runtime -y -f environment.yml
+          ./runtime/bin/python3 -c "import psi4, pyscf, rdkit, openbabel; from pyscf import gto, scf; m=gto.M(atom='H 0 0 0; H 0 0 0.74', basis='sto-3g', verbose=0); print('Linux ARM64 engines OK, PySCF H2:', scf.RHF(m).kernel())"
+          rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man runtime/share/cmake runtime/share/gtk-doc
+          find runtime -name "*.a" -delete
+          find runtime -type d -name "tests" -path "*/site-packages/*" -exec rm -rf {} + 2>/dev/null || true
+      - name: Build & Test
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j $(nproc)
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      - name: Package ARM64 .deb, .rpm, .tar.gz
+        run: |
+          cd build
+          cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-arm64 -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_DEPENDS="libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6opengl6, libqt6openglwidgets6, libqt6sql6, libsqlite3-0"
+          cpack -G RPM -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-arm64
+          cpack -G TGZ -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-arm64
+      - name: Verify ARM64 .deb in clean container
+        run: |
+          docker run --rm -v "$PWD/build:/pkg:ro" ubuntu:24.04 bash -c '
+            set -e
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /pkg/rho-2027.0.0-linux-arm64.deb xvfb
+            ! ldd /usr/bin/rho | grep -q "not found"
+            xvfb-run -a -s "-screen 0 1280x800x24" timeout 5s /usr/bin/rho >/dev/null 2>&1 || [ $? -eq 124 ]
+            /usr/lib/rho/runtime/bin/xtb --version >/dev/null
+            /usr/lib/rho/runtime/bin/python3 -c "import psi4, pyscf, rdkit, openbabel; print(\"Clean container ARM64 .deb OK\")"
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-arm64-installers
+          path: build/rho-2027.0.0-linux-arm64.*
+
   publish:
-    needs: [build-linux, build-linux-gpu, build-windows, build-macos]
-    if: always() && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish_tag != '')) && (github.event.inputs.target == 'publish_only' || needs.build-linux.result == 'success' || needs.build-linux-gpu.result == 'success' || needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
+    needs: [build-linux, build-linux-arm64, build-linux-gpu, build-windows, build-macos]
+    if: always() && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish_tag != '')) && (github.event.inputs.target == 'publish_only' || needs.build-linux.result == 'success' || needs.build-linux-arm64.result == 'success' || needs.build-linux-gpu.result == 'success' || needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -314,6 +362,50 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts
           merge-multiple: true
+      - name: Update combined APT & RPM repos
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.publish_tag || github.ref_name }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dpkg-dev apt-utils createrepo-c
+          mkdir -p repo_deb repo_rpm repo_rpm_meta
+          gh release download "$TAG" --repo "${{ github.repository }}" --pattern "*.deb" --dir repo_deb 2>/dev/null || true
+          gh release download "$TAG" --repo "${{ github.repository }}" --pattern "*.rpm" --dir repo_rpm 2>/dev/null || true
+          cp -f artifacts/*.deb repo_deb/ 2>/dev/null || true
+          cp -f artifacts/*.rpm repo_rpm/ 2>/dev/null || true
+          if ls repo_deb/*.deb >/dev/null 2>&1; then
+            (
+              cd repo_deb
+              dpkg-scanpackages --multiversion . /dev/null > Packages
+              gzip -k -f Packages
+              apt-ftparchive release . > Release
+            )
+            cp repo_deb/Packages repo_deb/Packages.gz repo_deb/Release artifacts/
+          fi
+          if ls repo_rpm/*.rpm >/dev/null 2>&1; then
+            BASEURL="https://github.com/${{ github.repository }}/releases/download/${TAG}"
+            createrepo_c --baseurl "$BASEURL" --outputdir repo_rpm_meta repo_rpm
+            test -s repo_rpm_meta/repodata/repomd.xml
+            mkdir -p gh_pages_work
+            git clone --depth 1 --branch gh-pages "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh_pages_work
+            rm -rf gh_pages_work/rpm
+            mkdir -p gh_pages_work/rpm
+            cp -r repo_rpm_meta/repodata gh_pages_work/rpm/
+            cat > gh_pages_work/rpm/rho.repo << EOF
+          [rho]
+          name=rho Repository (${TAG})
+          baseurl=https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/rpm/
+          enabled=1
+          gpgcheck=0
+          EOF
+            cd gh_pages_work
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add rpm/
+            git commit -m "update rpm repo (${TAG})" || echo "No RPM repo changes"
+            git push origin gh-pages
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.publish_tag || github.ref_name }}

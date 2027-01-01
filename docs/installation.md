@@ -44,6 +44,16 @@ tar -xzf rho-2027.0.0-linux-x86_64.tar.gz
 ./rho-2027.0.0-linux-x86_64/bin/rho
 ```
 
+### Linux ARM64 (`aarch64` — Debian / Ubuntu / Fedora / Portable)
+
+```bash
+sudo apt install ./rho-2027.0.0-linux-arm64.deb
+sudo rpm -i rho-2027.0.0-linux-arm64.rpm
+tar -xzf rho-2027.0.0-linux-arm64.tar.gz
+```
+
+*(Also indexed in the APT and DNF/RPM repositories above for automatic architecture selection via `apt install rho` or `dnf install rho`.)*
+
 ### Linux — NVIDIA CUDA GPU
 
 - **Debian / Ubuntu (lightweight installer — downloads CUDA 12 libraries via bundled `pip` during install):**
