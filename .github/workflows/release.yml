@@ -230,10 +230,14 @@ jobs:
           cmake --build build -j $(nproc)
           cd build
           cpack -G TGZ -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64-gpu
+          if [ "$(stat -c%s rho-2027.0.0-linux-x86_64-gpu.tar.gz)" -gt 1900000000 ]; then
+            split -b 1800M -d -a 2 rho-2027.0.0-linux-x86_64-gpu.tar.gz rho-2027.0.0-linux-x86_64-gpu.tar.gz.part
+            rm -f rho-2027.0.0-linux-x86_64-gpu.tar.gz
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: linux-gpu-installer
-          path: build/rho-2027.0.0-linux-x86_64-gpu.tar.gz
+          path: build/rho-2027.0.0-linux-x86_64-gpu.tar.gz*
 
   publish:
     needs: [build-linux, build-linux-gpu, build-windows, build-macos]

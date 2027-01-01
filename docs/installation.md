@@ -30,6 +30,7 @@ tar -xzf rho-2027.0.0-linux-x86_64.tar.gz
 For systems with NVIDIA GPUs (CUDA 12.x), the GPU build bundles `cupy-cuda12x` and `gpu4pyscf-cuda12x` alongside the standard engines:
 
 ```bash
+cat rho-2027.0.0-linux-x86_64-gpu.tar.gz.part* > rho-2027.0.0-linux-x86_64-gpu.tar.gz
 tar -xzf rho-2027.0.0-linux-x86_64-gpu.tar.gz
 ./rho-2027.0.0-linux-x86_64-gpu/bin/rho
 ```
