@@ -1,0 +1,5 @@
+[rho]
+name=rho Repository (v2027.0.0)
+baseurl=https://kssrikar4.github.io/rho/rpm/
+enabled=1
+gpgcheck=0
