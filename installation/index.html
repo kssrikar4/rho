@@ -54,6 +54,8 @@
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#linux-portable-tarball-cpu">Linux (Portable Tarball — CPU)</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#linux-arm64-aarch64-debian-ubuntu-fedora-portable">Linux ARM64 (aarch64 — Debian / Ubuntu / Fedora / Portable)</a>
+    </li>
     <li class="toctree-l3"><a class="reference internal" href="#linux-nvidia-cuda-gpu">Linux — NVIDIA CUDA GPU</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#windows">Windows</a>
@@ -160,6 +162,12 @@ sudo dnf install rho
 <pre><code class="language-bash">tar -xzf rho-2027.0.0-linux-x86_64.tar.gz
 ./rho-2027.0.0-linux-x86_64/bin/rho
 </code></pre>
+<h3 id="linux-arm64-aarch64-debian-ubuntu-fedora-portable">Linux ARM64 (<code>aarch64</code> — Debian / Ubuntu / Fedora / Portable)<a class="headerlink" href="#linux-arm64-aarch64-debian-ubuntu-fedora-portable" title="Permanent link">&para;</a></h3>
+<pre><code class="language-bash">sudo apt install ./rho-2027.0.0-linux-arm64.deb
+sudo rpm -i rho-2027.0.0-linux-arm64.rpm
+tar -xzf rho-2027.0.0-linux-arm64.tar.gz
+</code></pre>
+<p><em>(Also indexed in the APT and DNF/RPM repositories above for automatic architecture selection via <code>apt install rho</code> or <code>dnf install rho</code>.)</em></p>
 <h3 id="linux-nvidia-cuda-gpu">Linux — NVIDIA CUDA GPU<a class="headerlink" href="#linux-nvidia-cuda-gpu" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Debian / Ubuntu (lightweight installer — downloads CUDA 12 libraries via bundled <code>pip</code> during install):</strong></li>
