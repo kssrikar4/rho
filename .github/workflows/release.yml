@@ -65,6 +65,18 @@ jobs:
           cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64 -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_DEPENDS="libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6opengl6, libqt6openglwidgets6, libqt6sql6, libsqlite3-0"
           cpack -G RPM -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64
           cpack -G TGZ -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64
+          cat > "$PWD/postinst" << 'EOF'
+          #!/bin/sh
+          set -e
+          PY="/usr/lib/rho/runtime/bin/python3"
+          if [ -x "$PY" ]; then
+            "$PY" -m pip install --no-cache-dir "cupy-cuda12x[ctk]" "gpu4pyscf-cuda12x"
+            "$PY" -c "import glob, os, site; [os.symlink(os.path.basename(p), p.split('.so.')[0] + '.so') for p in glob.glob(site.getsitepackages()[0] + '/nvidia/*/lib/lib*.so.[0-9]*') if not os.path.exists(p.split('.so.')[0] + '.so')]"
+          fi
+          EOF
+          chmod 755 "$PWD/postinst"
+          cpack -G DEB -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64-gpu -D CPACK_DEBIAN_PACKAGE_MAINTAINER="rho" -D CPACK_DEBIAN_PACKAGE_DEPENDS="libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6opengl6, libqt6openglwidgets6, libqt6sql6, libsqlite3-0" -D CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA="$PWD/postinst"
+          cpack -G RPM -D CPACK_PACKAGE_FILE_NAME=rho-2027.0.0-linux-x86_64-gpu -D CPACK_RPM_POST_INSTALL_SCRIPT_FILE="$PWD/postinst"
       - name: Verify .deb in clean container
         run: |
           docker run --rm -v "$PWD/build:/pkg:ro" ubuntu:24.04 bash -c '
@@ -79,7 +91,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: linux-installers
-          path: build/rho-2027.0.0-linux-x86_64.*
+          path: |
+            build/rho-2027.0.0-linux-x86_64.*
+            build/rho-2027.0.0-linux-x86_64-gpu.deb
+            build/rho-2027.0.0-linux-x86_64-gpu.rpm
 
   build-windows:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all' || github.event.inputs.target == 'windows'

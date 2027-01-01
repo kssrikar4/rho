@@ -25,9 +25,23 @@ tar -xzf rho-2027.0.0-linux-x86_64.tar.gz
 ./rho-2027.0.0-linux-x86_64/bin/rho
 ```
 
-### Linux (Portable Tarball — NVIDIA CUDA GPU)
+### Linux — NVIDIA CUDA GPU
 
-For systems with NVIDIA GPUs (CUDA 12.x), the GPU build bundles `cupy-cuda12x` and `gpu4pyscf-cuda12x` alongside the standard engines:
+- **Debian / Ubuntu (lightweight installer — downloads CUDA 12 libraries via bundled `pip` during install):**
+
+```bash
+sudo apt install ./rho-2027.0.0-linux-x86_64-gpu.deb
+rho
+```
+
+- **Fedora / RHEL / openSUSE (lightweight installer — downloads CUDA 12 libraries via bundled `pip` during install):**
+
+```bash
+sudo rpm -i rho-2027.0.0-linux-x86_64-gpu.rpm
+rho
+```
+
+- **Portable Offline Tarball (includes bundled `cupy-cuda12x` and `gpu4pyscf-cuda12x`, split to fit GitHub's 2 GiB limit):**
 
 ```bash
 cat rho-2027.0.0-linux-x86_64-gpu.tar.gz.part* > rho-2027.0.0-linux-x86_64-gpu.tar.gz
