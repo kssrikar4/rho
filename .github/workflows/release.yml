@@ -209,6 +209,7 @@ jobs:
         run: |
           micromamba create -p ./runtime -y -f environment.yml
           ./runtime/bin/pip install --no-cache-dir "cupy-cuda12x[ctk]" "gpu4pyscf-cuda12x"
+          ./runtime/bin/python3 -c "import glob, os, site; [os.symlink(os.path.basename(p), p.split('.so.')[0] + '.so') for p in glob.glob(site.getsitepackages()[0] + '/nvidia/*/lib/lib*.so.[0-9]*') if not os.path.exists(p.split('.so.')[0] + '.so')]"
           NVIDIA_LIBS=$(./runtime/bin/python3 -c "import glob, site; print(':'.join(glob.glob(site.getsitepackages()[0] + '/nvidia/*/lib')))")
           LD_LIBRARY_PATH="$NVIDIA_LIBS:${LD_LIBRARY_PATH:-}" ./runtime/bin/python3 -c "import psi4, pyscf, gpu4pyscf, rdkit, openbabel; print('Linux GPU runtime OK')"
           rm -rf runtime/conda-meta runtime/include runtime/share/doc runtime/share/man runtime/share/cmake runtime/share/gtk-doc
