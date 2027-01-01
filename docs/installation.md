@@ -6,16 +6,35 @@
 
 ### Linux (Debian / Ubuntu)
 
+**Direct install:**
+
 ```bash
 sudo apt install ./rho-2027.0.0-linux-x86_64.deb
 rho
 ```
 
+**APT repository (hosted on GitHub Releases):**
+
+```bash
+echo "deb [trusted=yes] https://github.com/kssrikar4/rho/releases/download/v2027.0.0 ./" | sudo tee /etc/apt/sources.list.d/rho.list
+sudo apt update
+sudo apt install rho
+```
+
 ### Linux (Fedora / RHEL / openSUSE)
+
+**Direct install:**
 
 ```bash
 sudo rpm -i rho-2027.0.0-linux-x86_64.rpm
 rho
+```
+
+**DNF / RPM repository (metadata hosted on GitHub Pages, packages on GitHub Releases):**
+
+```bash
+sudo curl -fsSL https://kssrikar4.github.io/rho/rpm/rho.repo -o /etc/yum.repos.d/rho.repo
+sudo dnf install rho
 ```
 
 ### Linux (Portable Tarball — CPU)

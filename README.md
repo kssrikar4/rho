@@ -31,7 +31,9 @@ Download the installer for your operating system from the [Releases](https://git
 - **Windows**: Run `rho-2027.0.0-win64.exe`
 - **macOS**: Open `rho-2027.0.0-macos.dmg` and drag **rho** to **Applications**
 - **Linux (Debian / Ubuntu — CPU / GPU)**: `sudo dpkg -i rho-2027.0.0-linux-x86_64.deb` (or `rho-2027.0.0-linux-x86_64-gpu.deb`)
+- **Linux (APT repo)**: `echo "deb [trusted=yes] https://github.com/kssrikar4/rho/releases/download/v2027.0.0 ./" | sudo tee /etc/apt/sources.list.d/rho.list && sudo apt update && sudo apt install rho`
 - **Linux (Fedora / RHEL — CPU / GPU)**: `sudo rpm -i rho-2027.0.0-linux-x86_64.rpm` (or `rho-2027.0.0-linux-x86_64-gpu.rpm`)
+- **Linux (DNF / RPM repo)**: `sudo curl -fsSL https://kssrikar4.github.io/rho/rpm/rho.repo -o /etc/yum.repos.d/rho.repo && sudo dnf install rho`
 - **Linux (Offline NVIDIA CUDA GPU tarball)**: `cat rho-2027.0.0-linux-x86_64-gpu.tar.gz.part* > rho-2027.0.0-linux-x86_64-gpu.tar.gz && tar -xzf rho-2027.0.0-linux-x86_64-gpu.tar.gz`
 
 ### 2. Basic Workflow
